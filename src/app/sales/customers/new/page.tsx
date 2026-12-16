@@ -95,8 +95,8 @@ export default function NewCustomerPage() {
 
           <div className="max-w-2xl space-y-4">
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Customer Type</label>
-              <div className="col-span-8 flex items-center gap-6">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Customer Type</label>
+              <div className="col-span-12 sm:col-span-8 flex items-center gap-6">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     type="radio"
@@ -117,8 +117,8 @@ export default function NewCustomerPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Primary Contact</label>
-              <div className="col-span-8 grid grid-cols-3 gap-2">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Primary Contact</label>
+              <div className="col-span-12 sm:col-span-8 grid grid-cols-3 gap-2">
                 <select
                   value={salutation}
                   onChange={(e) => setSalutation(e.target.value)}
@@ -147,8 +147,8 @@ export default function NewCustomerPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Company Name</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Company Name</label>
+              <div className="col-span-12 sm:col-span-8">
                 <input
                   type="text"
                   value={companyName}
@@ -162,8 +162,8 @@ export default function NewCustomerPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-rose-600 font-medium">Display Name*</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Display Name*</label>
+              <div className="col-span-12 sm:col-span-8">
                 <input
                   type="text"
                   required
@@ -176,8 +176,8 @@ export default function NewCustomerPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Email Address</label>
-              <div className="col-span-8 relative">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Email Address</label>
+              <div className="col-span-12 sm:col-span-8 relative">
                 <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="email"
@@ -189,8 +189,8 @@ export default function NewCustomerPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Phone</label>
-              <div className="col-span-8 grid grid-cols-2 gap-2">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Phone</label>
+              <div className="col-span-12 sm:col-span-8 grid grid-cols-2 gap-2">
                 <div className="flex">
                   <span className="h-9 px-2 bg-slate-50 border border-r-0 border-slate-200 rounded-l-md flex items-center text-slate-500">
                     +91
@@ -219,8 +219,8 @@ export default function NewCustomerPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Customer Language</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Customer Language</label>
+              <div className="col-span-12 sm:col-span-8">
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
@@ -234,8 +234,8 @@ export default function NewCustomerPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Communication Channels</label>
-              <div className="col-span-8 flex items-center gap-5">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Communication Channels</label>
+              <div className="col-span-12 sm:col-span-8 flex items-center gap-5">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -286,8 +286,8 @@ export default function NewCustomerPage() {
               {activeTab === 'other' && (
                 <>
                   <div className="grid grid-cols-12 items-center gap-3">
-                    <label className="col-span-4 text-rose-600 font-medium">GST Treatment*</label>
-                    <div className="col-span-8">
+                    <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">GST Treatment*</label>
+                    <div className="col-span-12 sm:col-span-8">
                       <select
                         value={gstTreatment}
                         onChange={(e) => setGstTreatment(e.target.value)}
@@ -301,8 +301,8 @@ export default function NewCustomerPage() {
                     </div>
                   </div>
                   <div className="grid grid-cols-12 items-center gap-3">
-                    <label className="col-span-4 text-rose-600 font-medium">Place of Supply*</label>
-                    <div className="col-span-8">
+                    <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Place of Supply*</label>
+                    <div className="col-span-12 sm:col-span-8">
                       <select
                         value={placeOfSupply}
                         onChange={(e) => setPlaceOfSupply(e.target.value)}
@@ -316,8 +316,8 @@ export default function NewCustomerPage() {
                     </div>
                   </div>
                   <div className="grid grid-cols-12 items-center gap-3">
-                    <label className="col-span-4 text-slate-700 font-medium">GSTIN</label>
-                    <div className="col-span-8">
+                    <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">GSTIN</label>
+                    <div className="col-span-12 sm:col-span-8">
                       <input
                         type="text"
                         value={gstin}
@@ -328,8 +328,8 @@ export default function NewCustomerPage() {
                     </div>
                   </div>
                   <div className="grid grid-cols-12 items-center gap-3">
-                    <label className="col-span-4 text-slate-700 font-medium">PAN</label>
-                    <div className="col-span-8">
+                    <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">PAN</label>
+                    <div className="col-span-12 sm:col-span-8">
                       <input
                         type="text"
                         value={pan}
@@ -343,8 +343,8 @@ export default function NewCustomerPage() {
               {activeTab === 'address' && (
                 <>
                   <div className="grid grid-cols-12 items-center gap-3">
-                    <label className="col-span-4 text-slate-700 font-medium">Billing Address</label>
-                    <div className="col-span-8">
+                    <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Billing Address</label>
+                    <div className="col-span-12 sm:col-span-8">
                       <input
                         type="text"
                         value={billingAddress}
@@ -354,8 +354,8 @@ export default function NewCustomerPage() {
                     </div>
                   </div>
                   <div className="grid grid-cols-12 items-center gap-3">
-                    <label className="col-span-4 text-slate-700 font-medium">City</label>
-                    <div className="col-span-8">
+                    <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">City</label>
+                    <div className="col-span-12 sm:col-span-8">
                       <input
                         type="text"
                         value={city}

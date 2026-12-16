@@ -41,8 +41,8 @@ export default function NewRecurringInvoicePage() {
 
         <form onSubmit={handleSubmit} className="p-6 max-w-2xl space-y-4 text-xs flex-1">
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-rose-600 font-medium">Customer Name*</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Customer Name*</label>
+            <div className="col-span-12 sm:col-span-8">
               <select
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
@@ -58,8 +58,8 @@ export default function NewRecurringInvoicePage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-rose-600 font-medium">Profile Name*</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Profile Name*</label>
+            <div className="col-span-12 sm:col-span-8">
               <input
                 type="text"
                 required
@@ -72,8 +72,8 @@ export default function NewRecurringInvoicePage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-rose-600 font-medium">Repeat Every*</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Repeat Every*</label>
+            <div className="col-span-12 sm:col-span-8">
               <select
                 value={repeatEvery}
                 onChange={(e) => setRepeatEvery(e.target.value)}
@@ -88,8 +88,8 @@ export default function NewRecurringInvoicePage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-slate-700 font-medium">Start On</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Start On</label>
+            <div className="col-span-12 sm:col-span-8">
               <input
                 type="date"
                 value={startDate}
@@ -100,8 +100,8 @@ export default function NewRecurringInvoicePage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-slate-700 font-medium">Payment Terms</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Payment Terms</label>
+            <div className="col-span-12 sm:col-span-8">
               <select
                 value={paymentTerms}
                 onChange={(e) => setPaymentTerms(e.target.value)}

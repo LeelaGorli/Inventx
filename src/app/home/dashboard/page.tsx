@@ -249,7 +249,7 @@ export default function HomeDashboardPage() {
                   <h2 className="text-sm font-semibold text-slate-800">Cash Flow</h2>
                   <p className="text-[11px] text-slate-500">This Fiscal Year (Apr 2026 - Mar 2027)</p>
                 </div>
-                <div className="flex items-center gap-6 text-xs">
+                <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs">
                   <div>
                     <span className="text-slate-500 block">Cash as on 01 Apr 2026</span>
                     <strong className="text-slate-900">{formatINR(1845000)}</strong>

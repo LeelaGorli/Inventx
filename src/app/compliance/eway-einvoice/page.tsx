@@ -142,7 +142,7 @@ export default function EWayEinvoicePage() {
                   <span className="text-slate-400 block">Total Value</span>
                   <strong className="text-[#18b277]">{formatINR(i.total)}</strong>
                 </div>
-                <div className="col-span-3">
+                <div className="col-span-2 sm:col-span-3">
                   <span className="text-slate-400 block">IRN / e-Way Status</span>
                   <strong className="font-mono text-slate-800">
                     {hasIrn ? `IRN-${i.invoiceNumber.slice(-4)}98A7F2 · EWB-36190441` : 'Not Generated Yet'}

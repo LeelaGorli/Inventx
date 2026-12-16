@@ -60,8 +60,30 @@ export default function QuotesPage() {
         </div>
       </div>
 
-      <div className="p-0 md:p-4">
-        <div className="bg-white border border-slate-200 md:rounded-lg shadow-2xs overflow-x-auto">
+      <div className="p-3 md:p-4">
+        {/* Mobile Card List */}
+        <div className="md:hidden space-y-2.5">
+          {filtered.map((q) => (
+            <div
+              key={q.id}
+              onClick={() => setSelectedId(q.id)}
+              className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-1.5 cursor-pointer active:bg-slate-50"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-xs font-bold text-blue-600">{q.quoteNumber}</span>
+                <StatusBadge status={q.status} />
+              </div>
+              <p className="text-xs font-medium text-slate-800 truncate">{q.customerName}</p>
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
+                <span className="text-slate-500">{formatDate(q.date)}</span>
+                <span className="font-bold text-slate-900">{formatINR(q.total)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block bg-white border border-slate-200 rounded-lg shadow-2xs overflow-x-auto">
           <table className="w-full text-[12.5px] min-w-[820px]">
             <thead className="bg-[#f9fafb] border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
               <tr>

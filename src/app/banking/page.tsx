@@ -504,7 +504,47 @@ export default function BankingPage() {
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-2xs">
+          {/* Mobile Account Cards */}
+          <div className="md:hidden space-y-2.5">
+            {scopedAccounts.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-400">
+                There are no accounts matching this filter.
+              </div>
+            ) : (
+              scopedAccounts.map((ba) => (
+                <div
+                  key={ba.id}
+                  onClick={() => setSelectedAccountId(ba.id)}
+                  className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2 cursor-pointer active:bg-slate-50"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-blue-600 truncate">{ba.accountName}</p>
+                      <p className="text-[11px] text-slate-400 font-mono">
+                        {ba.bankName} · {ba.accountNumberMasked}
+                      </p>
+                    </div>
+                    <span className="text-xs font-bold text-slate-900 shrink-0">
+                      {formatINR(ba.balanceInBooks)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-slate-100">
+                    <span className="text-slate-500">Bank: {formatINR(ba.balanceInBank)}</span>
+                    {ba.uncategorizedCount > 0 ? (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+                        {ba.uncategorizedCount} Uncategorized
+                      </span>
+                    ) : (
+                      <span className="text-emerald-700 font-medium">All Matched</span>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-2xs">
             <table className="w-full text-[12.5px]">
               <thead className="bg-[#f9fafb] border-b border-slate-200 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>

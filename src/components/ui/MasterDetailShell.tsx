@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ChevronDown,
+  List,
   MoreHorizontal,
   Plus,
   Printer,
@@ -90,6 +91,7 @@ export function MasterDetailShell<T>({
 }: MasterDetailShellProps<T>) {
   const [pdfView, setPdfView] = useState(defaultPdfView);
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const [mobileListOpen, setMobileListOpen] = useState(false);
 
   if (!selectedItem) {
     return <>{listView}</>;
@@ -101,161 +103,204 @@ export function MasterDetailShell<T>({
     setCheckedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  return (
-    <div className="h-full flex overflow-hidden bg-white">
-      {/* LEFT MASTER LIST PANE (Zoho Books Split View Sidebar) */}
-      <aside className="hidden md:flex w-[290px] lg:w-[325px] shrink-0 border-r border-slate-200 bg-white flex-col h-full">
-        {/* Top bar */}
-        <div className="h-[50px] px-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
-          <div className="min-w-0 flex-1">
-            {filterOptions && onFilterChange ? (
-              <div className="relative inline-flex items-center max-w-full">
-                <select
-                  value={selectedFilter}
-                  onChange={(e) => onFilterChange(e.target.value)}
-                  className="appearance-none bg-transparent pr-5 py-1 text-[13.5px] font-semibold text-slate-800 cursor-pointer focus:outline-none truncate max-w-[185px]"
-                >
-                  {filterOptions.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-blue-600 -ml-4 pointer-events-none shrink-0" />
-              </div>
-            ) : (
-              <h2 className="text-[13.5px] font-semibold text-slate-800 truncate">{listTitle}</h2>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {newHref ? (
-              <Link
-                href={newHref}
-                title="Create New"
-                className="w-7 h-7 rounded bg-[#18b277] hover:bg-[#139b66] text-white flex items-center justify-center shadow-2xs"
+  const renderMasterListContent = (isMobileDrawer = false) => (
+    <>
+      {/* Top bar */}
+      <div className="h-[50px] px-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div className="min-w-0 flex-1">
+          {filterOptions && onFilterChange ? (
+            <div className="relative inline-flex items-center max-w-full">
+              <select
+                value={selectedFilter}
+                onChange={(e) => onFilterChange(e.target.value)}
+                className="appearance-none bg-transparent pr-5 py-1 text-[13.5px] font-semibold text-slate-800 cursor-pointer focus:outline-none truncate max-w-[185px]"
               >
-                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              </Link>
-            ) : (
-              onNewClick && (
-                <button
-                  type="button"
-                  onClick={onNewClick}
-                  title="Create New"
-                  className="w-7 h-7 rounded bg-[#18b277] hover:bg-[#139b66] text-white flex items-center justify-center shadow-2xs cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                </button>
-              )
-            )}
-            <button
-              type="button"
-              onClick={onCloseDetail}
-              title="Back to Full Table View"
-              className="w-7 h-7 rounded border border-slate-200 text-slate-500 hover:bg-slate-50 flex items-center justify-center cursor-pointer"
-            >
-              <MoreHorizontal className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Optional compact search */}
-        {onSearchChange && (
-          <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/50 shrink-0">
-            <div className="relative">
-              <Search className="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchValue ?? ''}
-                onChange={(e) => onSearchChange(e.target.value)}
-                placeholder={searchPlaceholder}
-                className="w-full h-7 pl-7 pr-2.5 text-[11.5px] bg-white border border-slate-200 rounded focus:outline-none focus:border-blue-500"
-              />
+                {filterOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-blue-600 -ml-4 pointer-events-none shrink-0" />
             </div>
-          </div>
-        )}
-
-        {/* Scrollable Items List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-          {items.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-400">No records match filter</div>
           ) : (
-            items.map((item) => {
-              const id = getId(item);
-              const meta = mapItem(item);
-              const isSelected = id === selectedId;
-              const toneClass = TONE_CLASS[meta.statusTone || 'slate'];
-
-              return (
-                <div
-                  key={id}
-                  onClick={() => onSelectItem(item)}
-                  className={`px-3.5 py-3 cursor-pointer transition flex items-start gap-2.5 border-l-[3px] ${
-                    isSelected
-                      ? 'bg-[#edf2fb] border-l-blue-600'
-                      : 'bg-white hover:bg-slate-50 border-l-transparent'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checkedIds.includes(id)}
-                    onChange={() => toggleCheck(id)}
-                    onClick={(e) => e.stopPropagation()}
-                    className="mt-1 rounded border-slate-300 cursor-pointer shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-[12.5px] font-medium text-slate-900 truncate">{meta.title}</p>
-                      {meta.rightPrimary !== undefined && (
-                        <span className="text-[12.5px] font-semibold text-slate-800 shrink-0 tabular-nums">
-                          {meta.rightPrimary}
-                        </span>
-                      )}
-                    </div>
-                    {(meta.statusText || meta.rightSecondary) && (
-                      <div className="flex items-center justify-between gap-2 mt-0.5">
-                        {meta.statusText ? (
-                          <span className={`text-[10px] font-semibold uppercase tracking-wide truncate ${toneClass}`}>
-                            {meta.statusText}
-                          </span>
-                        ) : (
-                          <span />
-                        )}
-                        {meta.rightSecondary !== undefined && (
-                          <span className="text-[11px] text-slate-500 shrink-0">{meta.rightSecondary}</span>
-                        )}
-                      </div>
-                    )}
-                    {meta.subtitle && (
-                      <p className="text-[11px] text-slate-500 truncate mt-1">{meta.subtitle}</p>
-                    )}
-                  </div>
-                </div>
-              );
-            })
+            <h2 className="text-[13.5px] font-semibold text-slate-800 truncate">{listTitle}</h2>
           )}
         </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {newHref ? (
+            <Link
+              href={newHref}
+              onClick={() => isMobileDrawer && setMobileListOpen(false)}
+              title="Create New"
+              className="w-7 h-7 rounded bg-[#18b277] hover:bg-[#139b66] text-white flex items-center justify-center shadow-2xs"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            </Link>
+          ) : (
+            onNewClick && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isMobileDrawer) setMobileListOpen(false);
+                  onNewClick();
+                }}
+                title="Create New"
+                className="w-7 h-7 rounded bg-[#18b277] hover:bg-[#139b66] text-white flex items-center justify-center shadow-2xs cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (isMobileDrawer) {
+                setMobileListOpen(false);
+              } else {
+                onCloseDetail();
+              }
+            }}
+            title={isMobileDrawer ? 'Close Drawer' : 'Back to Full Table View'}
+            className="w-7 h-7 rounded border border-slate-200 text-slate-500 hover:bg-slate-50 flex items-center justify-center cursor-pointer"
+          >
+            {isMobileDrawer ? <X className="w-3.5 h-3.5" /> : <MoreHorizontal className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Optional compact search */}
+      {onSearchChange && (
+        <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/50 shrink-0">
+          <div className="relative">
+            <Search className="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchValue ?? ''}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder={searchPlaceholder}
+              className="w-full h-7 pl-7 pr-2.5 text-[11.5px] bg-white border border-slate-200 rounded focus:outline-none focus:border-blue-500"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Scrollable Items List */}
+      <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+        {items.length === 0 ? (
+          <div className="p-6 text-center text-xs text-slate-400">No records match filter</div>
+        ) : (
+          items.map((item) => {
+            const id = getId(item);
+            const meta = mapItem(item);
+            const isSelected = id === selectedId;
+            const toneClass = TONE_CLASS[meta.statusTone || 'slate'];
+
+            return (
+              <div
+                key={id}
+                onClick={() => {
+                  onSelectItem(item);
+                  if (isMobileDrawer) setMobileListOpen(false);
+                }}
+                className={`px-3.5 py-3 cursor-pointer transition flex items-start gap-2.5 border-l-[3px] ${
+                  isSelected
+                    ? 'bg-[#edf2fb] border-l-blue-600'
+                    : 'bg-white hover:bg-slate-50 border-l-transparent'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={checkedIds.includes(id)}
+                  onChange={() => toggleCheck(id)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="mt-1 rounded border-slate-300 cursor-pointer shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[12.5px] font-medium text-slate-900 truncate">{meta.title}</p>
+                    {meta.rightPrimary !== undefined && (
+                      <span className="text-[12.5px] font-semibold text-slate-800 shrink-0 tabular-nums">
+                        {meta.rightPrimary}
+                      </span>
+                    )}
+                  </div>
+                  {(meta.statusText || meta.rightSecondary) && (
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      {meta.statusText ? (
+                        <span className={`text-[10px] font-semibold uppercase tracking-wide truncate ${toneClass}`}>
+                          {meta.statusText}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      {meta.rightSecondary !== undefined && (
+                        <span className="text-[11px] text-slate-500 shrink-0">{meta.rightSecondary}</span>
+                      )}
+                    </div>
+                  )}
+                  {meta.subtitle && (
+                    <p className="text-[11px] text-slate-500 truncate mt-1">{meta.subtitle}</p>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <div className="h-full flex overflow-hidden bg-white relative">
+      {/* DESKTOP LEFT MASTER LIST PANE (Zoho Books Split View Sidebar) */}
+      <aside className="hidden md:flex w-[290px] lg:w-[325px] shrink-0 border-r border-slate-200 bg-white flex-col h-full">
+        {renderMasterListContent(false)}
       </aside>
+
+      {/* MOBILE MASTER LIST DRAWER */}
+      {mobileListOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div
+            onClick={() => setMobileListOpen(false)}
+            className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]"
+          />
+          <aside className="relative w-[300px] max-w-[85vw] bg-white flex flex-col h-full shadow-2xl z-10 border-r border-slate-200">
+            {renderMasterListContent(true)}
+          </aside>
+        </div>
+      )}
 
       {/* RIGHT DETAIL PANE */}
       <section className="flex-1 flex flex-col min-w-0 bg-[#f7f8fa] h-full overflow-hidden">
         {/* Detail Top Bar */}
-        <div className="h-[50px] px-4 md:px-5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="h-[50px] px-3 sm:px-5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={onCloseDetail}
               title="Back to list"
-              className="md:hidden p-1.5 rounded hover:bg-slate-100 text-slate-600 cursor-pointer"
+              className="md:hidden p-1.5 rounded hover:bg-slate-100 text-slate-600 cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <h1 className="text-[16px] font-semibold text-slate-900 truncate">{detailTitle(selectedItem)}</h1>
-            {detailBadge && detailBadge(selectedItem)}
+            <button
+              type="button"
+              onClick={() => setMobileListOpen(true)}
+              title="Switch Item"
+              className="md:hidden inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700 shrink-0 cursor-pointer"
+            >
+              <List className="w-3.5 h-3.5" />
+              <span>{items.length}</span>
+            </button>
+            <h1 className="text-[14px] sm:text-[16px] font-semibold text-slate-900 truncate">
+              {detailTitle(selectedItem)}
+            </h1>
+            {detailBadge && <div className="hidden sm:block shrink-0">{detailBadge(selectedItem)}</div>}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => window.print()}
@@ -364,10 +409,10 @@ export function ZohoDocumentSheet({
         </div>
       </div>
 
-      <div className="p-8 md:p-10 space-y-7">
+      <div className="p-4 sm:p-8 md:p-10 space-y-6 sm:space-y-7">
         {/* Document Header */}
-        <div className="flex flex-col sm:flex-row justify-between gap-6 pt-3">
-          <div className="space-y-1.5 pl-4 sm:pl-6">
+        <div className="flex flex-col sm:flex-row justify-between gap-5 sm:gap-6 pt-8 sm:pt-3">
+          <div className="space-y-1.5 pl-0 sm:pl-6">
             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-500 to-fuchsia-500 flex items-center justify-center text-white font-extrabold text-lg shadow-sm mb-3">
               NX
             </div>
@@ -420,7 +465,7 @@ export function ZohoDocumentSheet({
         )}
 
         {/* Body Content */}
-        <div>{children}</div>
+        <div className="overflow-x-auto">{children}</div>
       </div>
     </div>
   );

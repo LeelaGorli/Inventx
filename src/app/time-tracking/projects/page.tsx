@@ -244,9 +244,69 @@ export default function ProjectsPage() {
       </div>
 
       {/* CONTENT AREA */}
-      <div className="p-0 md:p-4">
+      <div className="p-3 md:p-4">
         {viewMode === 'list' ? (
-          <div className="bg-white border border-slate-200 md:rounded-lg shadow-2xs overflow-x-auto">
+          <>
+            {/* Mobile Card List */}
+            <div className="md:hidden space-y-3">
+              {filteredProjects.map((project) => {
+                const projectExtraRequests = extraWorkRequests.filter((e) => e.projectId === project.id);
+                const extraTotal = projectExtraRequests
+                  .filter((e) => e.status === 'customer_approved' || e.status === 'invoiced_sent')
+                  .reduce((s, e) => s + e.totalAmount, 0);
+                const latestEw = projectExtraRequests[0];
+
+                return (
+                  <div
+                    key={project.id}
+                    onClick={() => setSelectedProjectId(project.id)}
+                    className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2.5 cursor-pointer active:bg-slate-50"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-blue-600 truncate">{project.name}</p>
+                        <p className="text-[11px] font-medium text-slate-600 uppercase truncate">
+                          {project.customerName}
+                        </p>
+                      </div>
+                      <StatusBadge status={project.status} />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-500">
+                        {project.loggedHours}/{project.budgetHours} hrs · {project.billingMethod}
+                      </span>
+                      {!isFieldEngineer && (
+                        <span className="font-bold text-slate-900">
+                          {formatINR(project.rate)}
+                          {extraTotal > 0 ? ` (+${formatINR(extraTotal)})` : ''}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                      <div>
+                        {latestEw ? (
+                          <ExtraWorkStatusBadge status={latestEw.status} />
+                        ) : (
+                          <span className="text-[11px] text-slate-400">No extra work</span>
+                        )}
+                      </div>
+                      {currentUser?.role !== 'customer' && (
+                        <button
+                          type="button"
+                          onClick={() => setExtraWorkProjectId(project.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-amber-200 bg-amber-50 text-[11px] font-semibold text-amber-800 cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" /> Extra Work
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block bg-white border border-slate-200 rounded-lg shadow-2xs overflow-x-auto">
             <table className="w-full text-[13px] border-collapse">
               <thead>
                 <tr className="bg-[#f9fafb] border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -376,7 +436,8 @@ export default function ProjectsPage() {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         ) : (
           /* KANBAN / CARD VIEW */
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 px-4 md:px-0">

@@ -111,7 +111,39 @@ export default function InvoicesPage() {
           </div>
         )}
 
-        <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-2xs">
+        {/* Mobile Card List */}
+        <div className="md:hidden space-y-2.5">
+          {filtered.map((inv) => (
+            <div
+              key={inv.id}
+              onClick={() => {
+                setSelectedId(inv.id);
+                setShowPayBox(false);
+              }}
+              className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2 cursor-pointer active:bg-slate-50"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-blue-600">{inv.invoiceNumber}</p>
+                  <p className="text-xs font-semibold text-slate-800 truncate mt-0.5">{inv.customerName}</p>
+                </div>
+                <StatusBadge status={inv.status} />
+              </div>
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
+                <span className="text-slate-500">{formatDate(inv.date)}</span>
+                <div className="text-right">
+                  <span className="font-bold text-slate-900">{formatINR(inv.total)}</span>
+                  {inv.balanceDue > 0 && (
+                    <span className="block text-[11px] text-rose-600">Due: {formatINR(inv.balanceDue)}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-2xs">
           <table className="w-full text-[13px]">
             <thead className="bg-[#f9fafb] border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
               <tr>

@@ -55,8 +55,8 @@ export default function NewShipmentPage() {
 
         <form onSubmit={handleSubmit} className="p-6 max-w-2xl space-y-4 text-xs flex-1">
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-slate-700 font-medium">Customer Name</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Customer Name</label>
+            <div className="col-span-12 sm:col-span-8">
               <select
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
@@ -72,8 +72,8 @@ export default function NewShipmentPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-rose-600 font-medium">Sales Order#*</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Sales Order#*</label>
+            <div className="col-span-12 sm:col-span-8">
               <select
                 value={salesOrderNumber}
                 onChange={(e) => setSalesOrderNumber(e.target.value)}
@@ -89,8 +89,8 @@ export default function NewShipmentPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-rose-600 font-medium">Package#*</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Package#*</label>
+            <div className="col-span-12 sm:col-span-8">
               <select
                 value={packageNumber}
                 onChange={(e) => setPackageNumber(e.target.value)}
@@ -106,8 +106,8 @@ export default function NewShipmentPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-rose-600 font-medium">Shipment Order#*</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Shipment Order#*</label>
+            <div className="col-span-12 sm:col-span-8">
               <input
                 type="text"
                 required
@@ -119,8 +119,8 @@ export default function NewShipmentPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-rose-600 font-medium">Ship Date*</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Ship Date*</label>
+            <div className="col-span-12 sm:col-span-8">
               <input
                 type="date"
                 required
@@ -132,8 +132,8 @@ export default function NewShipmentPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-rose-600 font-medium">Carrier*</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Carrier*</label>
+            <div className="col-span-12 sm:col-span-8">
               <input
                 type="text"
                 required
@@ -145,8 +145,8 @@ export default function NewShipmentPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-slate-700 font-medium">Tracking#</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Tracking#</label>
+            <div className="col-span-12 sm:col-span-8">
               <input
                 type="text"
                 value={trackingNumber}
@@ -158,8 +158,8 @@ export default function NewShipmentPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-4 text-slate-700 font-medium">Shipping Charges (₹)</label>
-            <div className="col-span-8">
+            <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Shipping Charges (₹)</label>
+            <div className="col-span-12 sm:col-span-8">
               <input
                 type="number"
                 value={shippingRate}

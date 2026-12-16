@@ -64,8 +64,8 @@ export default function NewQuotePage() {
         <div className="p-6 max-w-5xl space-y-5 text-xs flex-1">
           <div className="max-w-2xl space-y-4">
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-rose-600 font-medium">Customer Name*</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Customer Name*</label>
+              <div className="col-span-12 sm:col-span-8">
                 <select
                   value={customerId}
                   onChange={(e) => setCustomerId(e.target.value)}
@@ -81,8 +81,8 @@ export default function NewQuotePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-rose-600 font-medium">Quote#*</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Quote#*</label>
+              <div className="col-span-12 sm:col-span-8">
                 <input
                   type="text"
                   value={quoteNumber}
@@ -93,8 +93,8 @@ export default function NewQuotePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Reference#</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Reference#</label>
+              <div className="col-span-12 sm:col-span-8">
                 <input
                   type="text"
                   value={reference}
@@ -105,8 +105,8 @@ export default function NewQuotePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-rose-600 font-medium">Quote Date*</label>
-              <div className="col-span-8 grid grid-cols-2 gap-3">
+              <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Quote Date*</label>
+              <div className="col-span-12 sm:col-span-8 grid grid-cols-2 gap-3">
                 <input
                   type="date"
                   value={quoteDate}
@@ -126,8 +126,8 @@ export default function NewQuotePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Salesperson</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Salesperson</label>
+              <div className="col-span-12 sm:col-span-8">
                 <input
                   type="text"
                   value={salesperson}
@@ -138,8 +138,8 @@ export default function NewQuotePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Project Name</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Project Name</label>
+              <div className="col-span-12 sm:col-span-8">
                 <select
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
@@ -155,8 +155,8 @@ export default function NewQuotePage() {
             </div>
 
             <div className="grid grid-cols-12 items-start gap-3">
-              <label className="col-span-4 text-slate-700 font-medium pt-2">Subject</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium pt-2">Subject</label>
+              <div className="col-span-12 sm:col-span-8">
                 <textarea
                   rows={2}
                   value={subject}

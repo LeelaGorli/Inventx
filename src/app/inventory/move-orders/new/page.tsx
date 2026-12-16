@@ -49,8 +49,8 @@ export default function NewMoveOrderPage() {
         <div className="p-6 max-w-4xl space-y-5 text-xs flex-1">
           <div className="max-w-lg space-y-4">
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-rose-600 font-medium">Move Order#*</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Move Order#*</label>
+              <div className="col-span-12 sm:col-span-8">
                 <input
                   type="text"
                   value={moveOrderNumber}
@@ -61,8 +61,8 @@ export default function NewMoveOrderPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Date</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Date</label>
+              <div className="col-span-12 sm:col-span-8">
                 <input
                   type="date"
                   value={date}
@@ -73,8 +73,8 @@ export default function NewMoveOrderPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-rose-600 font-medium">Warehouse Name*</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Warehouse Name*</label>
+              <div className="col-span-12 sm:col-span-8">
                 <select
                   value={warehouseName}
                   onChange={(e) => setWarehouseName(e.target.value)}
@@ -88,8 +88,8 @@ export default function NewMoveOrderPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Assignee</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Assignee</label>
+              <div className="col-span-12 sm:col-span-8">
                 <select
                   value={assignee}
                   onChange={(e) => setAssignee(e.target.value)}
@@ -103,8 +103,8 @@ export default function NewMoveOrderPage() {
             </div>
 
             <div className="grid grid-cols-12 items-start gap-3">
-              <label className="col-span-4 text-slate-700 font-medium pt-2">Internal Notes</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium pt-2">Internal Notes</label>
+              <div className="col-span-12 sm:col-span-8">
                 <textarea
                   rows={2}
                   value={notes}

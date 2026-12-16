@@ -137,9 +137,44 @@ export default function ItemsPage() {
         </div>
       </div>
 
-      <div className="p-0 md:p-4">
+      <div className="p-3 md:p-4">
         {viewMode === 'list' ? (
-          <div className="bg-white border border-slate-200 md:rounded-lg shadow-2xs overflow-x-auto">
+          <>
+            {/* Mobile Card List */}
+            <div className="md:hidden space-y-2.5">
+              {filtered.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => setActiveItemId(item.id)}
+                  className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-1.5 cursor-pointer active:bg-slate-50"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-blue-600 line-clamp-2">{item.name}</p>
+                      <p className="text-[11px] font-mono text-slate-400 mt-0.5">
+                        {item.sku} · HSN {item.hsnSac}
+                      </p>
+                    </div>
+                    <span
+                      className={`text-xs font-bold shrink-0 ${
+                        item.stockOnHand <= item.reorderLevel ? 'text-rose-600' : 'text-slate-800'
+                      }`}
+                    >
+                      {item.stockOnHand} {item.unit}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                    <span>{item.warehouse}</span>
+                    {!isFieldEngineer && (
+                      <span className="font-bold text-slate-900">{formatINR(item.sellingPrice)}</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block bg-white border border-slate-200 rounded-lg shadow-2xs overflow-x-auto">
             <table className="w-full text-[13px] border-collapse min-w-[900px]">
               <thead>
                 <tr className="bg-[#f9fafb] border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -240,7 +275,8 @@ export default function ItemsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 px-4 md:px-0">
             {filtered.map((item) => (

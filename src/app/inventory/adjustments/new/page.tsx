@@ -75,8 +75,8 @@ export default function NewInventoryAdjustmentPage() {
         <div className="p-6 max-w-5xl space-y-5 text-xs flex-1">
           <div className="max-w-xl space-y-4">
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Mode of adjustment</label>
-              <div className="col-span-8 flex flex-col gap-1.5">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Mode of adjustment</label>
+              <div className="col-span-12 sm:col-span-8 flex flex-col gap-1.5">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     type="radio"
@@ -97,8 +97,8 @@ export default function NewInventoryAdjustmentPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Reference Number</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Reference Number</label>
+              <div className="col-span-12 sm:col-span-8">
                 <input
                   type="text"
                   value={referenceNumber}
@@ -109,8 +109,8 @@ export default function NewInventoryAdjustmentPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-rose-600 font-medium">Date*</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Date*</label>
+              <div className="col-span-12 sm:col-span-8">
                 <input
                   type="date"
                   value={date}
@@ -121,8 +121,8 @@ export default function NewInventoryAdjustmentPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-rose-600 font-medium">Reason*</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Reason*</label>
+              <div className="col-span-12 sm:col-span-8">
                 <select
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
@@ -137,8 +137,8 @@ export default function NewInventoryAdjustmentPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-rose-600 font-medium">Warehouse Name*</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Warehouse Name*</label>
+              <div className="col-span-12 sm:col-span-8">
                 <select
                   value={warehouseName}
                   onChange={(e) => setWarehouseName(e.target.value)}
@@ -152,8 +152,8 @@ export default function NewInventoryAdjustmentPage() {
             </div>
 
             <div className="grid grid-cols-12 items-start gap-3">
-              <label className="col-span-4 text-slate-700 font-medium pt-2">Description</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium pt-2">Description</label>
+              <div className="col-span-12 sm:col-span-8">
                 <textarea
                   rows={3}
                   value={description}
@@ -165,8 +165,8 @@ export default function NewInventoryAdjustmentPage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Account</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Account</label>
+              <div className="col-span-12 sm:col-span-8">
                 <select
                   value={account}
                   onChange={(e) => setAccount(e.target.value)}

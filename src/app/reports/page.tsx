@@ -241,7 +241,8 @@ export default function ReportsPage() {
               <div className="px-5 py-4 border-b border-slate-200">
                 <h2 className="text-sm font-bold text-slate-900">Sales by Customer</h2>
               </div>
-              <table className="w-full text-[13px]">
+              <div className="overflow-x-auto">
+              <table className="w-full text-[13px] min-w-[560px]">
                 <thead className="bg-[#f9fafb] border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="text-left px-4 py-3">Customer Name</th>
@@ -266,6 +267,7 @@ export default function ReportsPage() {
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
@@ -274,7 +276,8 @@ export default function ReportsPage() {
               <div className="px-5 py-4 border-b border-slate-200">
                 <h2 className="text-sm font-bold text-slate-900">Accounts Receivable Aging Summary</h2>
               </div>
-              <table className="w-full text-[13px]">
+              <div className="overflow-x-auto">
+              <table className="w-full text-[13px] min-w-[560px]">
                 <thead className="bg-[#f9fafb] border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="text-left px-4 py-3">Customer Name</th>
@@ -303,6 +306,7 @@ export default function ReportsPage() {
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
@@ -312,7 +316,8 @@ export default function ReportsPage() {
                 <h2 className="text-sm font-bold text-slate-900">Inventory Valuation Summary</h2>
                 <ShoppingBag className="w-4 h-4 text-slate-400" />
               </div>
-              <table className="w-full text-[13px]">
+              <div className="overflow-x-auto">
+              <table className="w-full text-[13px] min-w-[540px]">
                 <thead className="bg-[#f9fafb] border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="text-left px-4 py-3">Item Name</th>
@@ -338,6 +343,7 @@ export default function ReportsPage() {
                     ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 

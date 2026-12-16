@@ -56,8 +56,34 @@ export default function TransferOrdersPage() {
         </div>
       </div>
 
-      <div className="p-0 md:p-4">
-        <div className="bg-white border border-slate-200 md:rounded-lg shadow-2xs overflow-x-auto">
+      <div className="p-3 md:p-4">
+        {/* Mobile Card List */}
+        <div className="md:hidden space-y-2.5">
+          {filtered.map((t) => (
+            <div
+              key={t.id}
+              onClick={() => setSelectedId(t.id)}
+              className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-1.5 cursor-pointer active:bg-slate-50"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-xs font-bold text-blue-600">{t.transferOrderNumber}</span>
+                <span className="text-xs font-bold text-slate-900">
+                  {t.quantity.toLocaleString('en-IN')}
+                </span>
+              </div>
+              <p className="text-xs text-slate-700">
+                {t.sourceWarehouse} &rarr; {t.destinationWarehouse}
+              </p>
+              <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
+                <span className="font-semibold text-emerald-600">{t.status}</span>
+                <span className="text-slate-500">{t.date}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block bg-white border border-slate-200 rounded-lg shadow-2xs overflow-x-auto">
           <table className="w-full text-[12.5px] min-w-[1160px]">
             <thead className="bg-[#f9fafb] border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
               <tr>

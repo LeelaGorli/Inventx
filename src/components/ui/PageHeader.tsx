@@ -31,7 +31,7 @@ export function PageHeader({
   extraButtons,
 }: PageHeaderProps) {
   return (
-    <div className="bg-white border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div className="bg-white border-b border-slate-200 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         {filterOptions && onFilterChange ? (
           <div className="relative inline-flex items-center">

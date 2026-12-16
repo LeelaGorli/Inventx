@@ -27,6 +27,7 @@ import {
   Landmark,
   Layers,
   LogOut,
+  Menu,
   MessageSquare,
   Package,
   Pause,
@@ -89,6 +90,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useAppStore();
 
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [notifOpen, setNotifOpen] = useState(false);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
@@ -438,14 +440,143 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const renderSidebarNav = (isMobileDrawer = false) => (
+    <nav className="flex-1 overflow-y-auto py-2 px-2 space-y-0.5 text-[13px]">
+      {visibleNav.map((item) => {
+        const Icon = item.icon;
+        const isExpanded = expandedGroups[item.key] ?? item.key === activeGroupKey;
+        const isParentActive =
+          (item.href && pathname === item.href) ||
+          item.children?.some((c) => isChildActive(c));
+
+        if (item.children && item.children.length > 0) {
+          return (
+            <div key={item.key}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isMobileDrawer && collapsed) {
+                    setCollapsed(false);
+                    setExpandedGroups((p) => ({ ...p, [item.key]: true }));
+                  } else {
+                    toggleGroup(item.key);
+                  }
+                }}
+                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md transition cursor-pointer ${
+                  isParentActive
+                    ? 'text-white bg-white/10 font-medium'
+                    : 'text-slate-300 hover:bg-[#29304d] hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  {isExpanded && (isMobileDrawer || !collapsed) ? (
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  ) : (
+                    (isMobileDrawer || !collapsed) && (
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    )
+                  )}
+                  <Icon className="w-4 h-4 shrink-0" />
+                  {(isMobileDrawer || !collapsed) && <span className="truncate">{item.label}</span>}
+                </span>
+                {(isMobileDrawer || !collapsed) && item.key === 'time-tracking' && pendingExtraCount > 0 && (
+                  <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-slate-950">
+                    {pendingExtraCount}
+                  </span>
+                )}
+              </button>
+
+              {(isMobileDrawer || !collapsed) && isExpanded && (
+                <div className="mt-0.5 ml-3 pl-2.5 border-l border-white/10 space-y-0.5">
+                  {item.children.map((child) => {
+                    const active = isChildActive(child);
+                    return (
+                      <div
+                        key={child.href}
+                        className={`flex items-center justify-between rounded-md text-[12.5px] transition ${
+                          active
+                            ? 'bg-[#18b277] text-white font-medium shadow-xs'
+                            : 'text-slate-300 hover:bg-[#29304d] hover:text-white'
+                        }`}
+                      >
+                        <Link
+                          href={child.href}
+                          onClick={() => isMobileDrawer && setMobileNavOpen(false)}
+                          className="flex-1 px-3 py-1.5 truncate"
+                        >
+                          {child.label}
+                        </Link>
+                        {child.badge !== undefined ? (
+                          <span
+                            className={`mr-2 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                              active ? 'bg-white text-[#18b277]' : 'bg-amber-400 text-slate-950'
+                            }`}
+                          >
+                            {child.badge}
+                          </span>
+                        ) : (
+                          active &&
+                          child.quickAddHref && (
+                            <Link
+                              href={child.quickAddHref}
+                              onClick={() => isMobileDrawer && setMobileNavOpen(false)}
+                              title={`Create ${child.label}`}
+                              className="p-1.5 mr-1 rounded hover:bg-white/20 text-white"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </Link>
+                          )
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        const active = item.href ? pathname === item.href : false;
+        return (
+          <React.Fragment key={item.key}>
+            {item.key === 'zoho-payments' && (isMobileDrawer || !collapsed) && (
+              <div className="pt-3 pb-1 px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Apps
+              </div>
+            )}
+            <Link
+              href={item.href || '/home/dashboard'}
+              onClick={() => isMobileDrawer && setMobileNavOpen(false)}
+              className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-md transition ${
+                active
+                  ? 'bg-[#18b277] text-white font-medium shadow-xs'
+                  : 'text-slate-300 hover:bg-[#29304d] hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <Icon className="w-4 h-4 shrink-0" />
+                {(isMobileDrawer || !collapsed) && <span className="truncate">{item.label}</span>}
+              </span>
+              {(isMobileDrawer || !collapsed) && item.offerTag && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] font-bold">
+                  Offer
+                </span>
+              )}
+            </Link>
+          </React.Fragment>
+        );
+      })}
+    </nav>
+  );
+
   return (
     <div className="min-h-screen h-screen flex flex-col bg-[#f4f6f9] overflow-hidden">
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* LEFT DARK NAVY SIDEBAR (Zoho Books Style) */}
+        {/* DESKTOP LEFT DARK NAVY SIDEBAR (Zoho Books Style) */}
         <aside
-          className={`${
+          className={`hidden md:flex ${
             collapsed ? 'w-[62px]' : 'w-[228px]'
-          } bg-[#1e233a] text-slate-200 flex flex-col shrink-0 transition-all duration-200 select-none z-30 no-print`}
+          } bg-[#1e233a] text-slate-200 flex-col shrink-0 transition-all duration-200 select-none z-30 no-print`}
         >
           {/* Logo Header */}
           <div className="h-[50px] px-3.5 flex items-center gap-2.5 border-b border-white/10">
@@ -462,125 +593,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          {/* Nav Menu */}
-          <nav className="flex-1 overflow-y-auto py-2 px-2 space-y-0.5 text-[13px]">
-            {visibleNav.map((item) => {
-              const Icon = item.icon;
-              const isExpanded = expandedGroups[item.key] ?? item.key === activeGroupKey;
-              const isParentActive =
-                (item.href && pathname === item.href) ||
-                item.children?.some((c) => isChildActive(c));
-
-              if (item.children && item.children.length > 0) {
-                return (
-                  <div key={item.key}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (collapsed) {
-                          setCollapsed(false);
-                          setExpandedGroups((p) => ({ ...p, [item.key]: true }));
-                        } else {
-                          toggleGroup(item.key);
-                        }
-                      }}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md transition cursor-pointer ${
-                        isParentActive
-                          ? 'text-white bg-white/10 font-medium'
-                          : 'text-slate-300 hover:bg-[#29304d] hover:text-white'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        {isExpanded && !collapsed ? (
-                          <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        ) : (
-                          !collapsed && <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        )}
-                        <Icon className="w-4 h-4 shrink-0" />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
-                      </span>
-                      {!collapsed && item.key === 'time-tracking' && pendingExtraCount > 0 && (
-                        <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-slate-950">
-                          {pendingExtraCount}
-                        </span>
-                      )}
-                    </button>
-
-                    {!collapsed && isExpanded && (
-                      <div className="mt-0.5 ml-3 pl-2.5 border-l border-white/10 space-y-0.5">
-                        {item.children.map((child) => {
-                          const active = isChildActive(child);
-                          return (
-                            <div
-                              key={child.href}
-                              className={`flex items-center justify-between rounded-md text-[12.5px] transition ${
-                                active
-                                  ? 'bg-[#18b277] text-white font-medium shadow-xs'
-                                  : 'text-slate-300 hover:bg-[#29304d] hover:text-white'
-                              }`}
-                            >
-                              <Link href={child.href} className="flex-1 px-3 py-1.5 truncate">
-                                {child.label}
-                              </Link>
-                              {child.badge !== undefined ? (
-                                <span
-                                  className={`mr-2 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                                    active ? 'bg-white text-[#18b277]' : 'bg-amber-400 text-slate-950'
-                                  }`}
-                                >
-                                  {child.badge}
-                                </span>
-                              ) : (
-                                active &&
-                                child.quickAddHref && (
-                                  <Link
-                                    href={child.quickAddHref}
-                                    title={`Create ${child.label}`}
-                                    className="p-1.5 mr-1 rounded hover:bg-white/20 text-white"
-                                  >
-                                    <Plus className="w-3.5 h-3.5" />
-                                  </Link>
-                                )
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              }
-
-              const active = item.href ? pathname === item.href : false;
-              return (
-                <React.Fragment key={item.key}>
-                  {item.key === 'zoho-payments' && !collapsed && (
-                    <div className="pt-3 pb-1 px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Apps
-                    </div>
-                  )}
-                  <Link
-                    href={item.href || '/home/dashboard'}
-                    className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-md transition ${
-                      active
-                        ? 'bg-[#18b277] text-white font-medium shadow-xs'
-                        : 'text-slate-300 hover:bg-[#29304d] hover:text-white'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon className="w-4 h-4 shrink-0" />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
-                    </span>
-                    {!collapsed && item.offerTag && (
-                      <span className="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] font-bold">
-                        Offer
-                      </span>
-                    )}
-                  </Link>
-                </React.Fragment>
-              );
-            })}
-          </nav>
+          {renderSidebarNav(false)}
 
           {/* Collapse Toggle */}
           <div className="border-t border-white/10 p-2 flex items-center justify-end">
@@ -599,23 +612,62 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
+        {/* MOBILE SLIDE-OVER NAVIGATION DRAWER */}
+        {mobileNavOpen && (
+          <div className="fixed inset-0 z-50 md:hidden flex no-print">
+            <div
+              onClick={() => setMobileNavOpen(false)}
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
+            />
+            <aside className="relative w-[260px] max-w-[82vw] bg-[#1e233a] text-slate-200 flex flex-col h-full shadow-2xl z-10 select-none">
+              <div className="h-[50px] px-3.5 flex items-center justify-between border-b border-white/10">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                    <BookOpen className="w-4 h-4 text-[#18b277]" />
+                  </div>
+                  <span className="text-[17px] font-bold tracking-tight text-white">Books</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-emerald-300 font-medium">
+                    IN
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="p-1.5 rounded-md text-slate-300 hover:bg-white/10"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              {renderSidebarNav(true)}
+            </aside>
+          </div>
+        )}
+
         {/* MAIN CONTENT COLUMN */}
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           {/* TOP HEADER BAR */}
-          <header className="h-[50px] bg-[#f7f8fa] border-b border-slate-200 px-4 flex items-center justify-between gap-3 shrink-0 z-20 no-print">
-            {/* Search & History */}
-            <div className="flex items-center gap-2.5 flex-1 max-w-xl relative">
+          <header className="h-[50px] bg-[#f7f8fa] border-b border-slate-200 px-2.5 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-20 no-print">
+            {/* Mobile Hamburger + Search & History */}
+            <div className="flex items-center gap-1.5 sm:gap-2.5 flex-1 min-w-0 max-w-xl relative">
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                title="Open Menu"
+                className="md:hidden p-1.5 rounded-md text-slate-700 hover:bg-slate-200/70 shrink-0 cursor-pointer"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
               <button
                 type="button"
                 onClick={() => router.back()}
                 title="Go Back"
-                className="p-1.5 rounded-md text-slate-500 hover:bg-slate-200/60 cursor-pointer"
+                className="hidden sm:inline-flex p-1.5 rounded-md text-slate-500 hover:bg-slate-200/60 cursor-pointer shrink-0"
               >
                 <History className="w-4 h-4" />
               </button>
 
-              <div className="relative flex-1 max-w-sm">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className="relative flex-1 min-w-0 max-w-sm">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -625,8 +677,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     setSearchQuery(e.target.value);
                     setSearchOpen(true);
                   }}
-                  placeholder="Search in Projects, Items, Invoices ( / )"
-                  className="w-full h-8 pl-8 pr-3 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-blue-500 transition"
+                  placeholder="Search Projects, Items..."
+                  className="w-full h-8 pl-8 pr-2.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-blue-500 transition"
                 />
                 {searchOpen && searchResults.length > 0 && (
                   <div className="absolute left-0 right-0 top-9 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-50">
@@ -894,9 +946,62 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
+          {/* MOBILE / TABLET 1-TAP DEMO ROLE SWITCHER BAR */}
+          <div className="lg:hidden bg-white border-b border-slate-200 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto shrink-0 no-print">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 shrink-0 mr-1">
+              Role:
+            </span>
+            {(['field_engineer', 'sales_team', 'customer', 'finance'] as UserRole[]).map((role) => {
+              const active = currentUser.role === role;
+              const label =
+                role === 'field_engineer'
+                  ? 'Field Engineer'
+                  : role === 'sales_team'
+                  ? 'Sales Team'
+                  : role === 'customer'
+                  ? 'Customer'
+                  : 'Finance';
+              return (
+                <button
+                  key={role}
+                  type="button"
+                  onClick={() => {
+                    loginAsRole(role);
+                    if (role === 'customer' || role === 'sales_team') {
+                      router.push('/time-tracking/extra-work');
+                    } else if (role === 'field_engineer') {
+                      router.push('/time-tracking/projects');
+                    }
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition cursor-pointer ${
+                    active
+                      ? 'bg-[#1e233a] text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+            {activeTimer && (
+              <div className="ml-auto flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full text-[11px] shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="font-mono font-semibold">{formatDuration(activeTimer.elapsedSeconds)}</span>
+                <button
+                  type="button"
+                  onClick={() => stopAndLogTimer()}
+                  title="Stop Timer"
+                  className="text-rose-600"
+                >
+                  <Square className="w-2.5 h-2.5 fill-current" />
+                </button>
+              </div>
+            )}
+          </div>
+
           {/* PAGE SCROLLABLE BODY + RIGHT ZOHO UTILITY STRIP */}
           <div className="flex-1 flex min-h-0 overflow-hidden">
-            <main className="flex-1 overflow-y-auto bg-[#f4f6f9]">{children}</main>
+            <main className="flex-1 overflow-y-auto overflow-x-hidden bg-[#f4f6f9]">{children}</main>
 
             <aside className="hidden md:flex w-10 bg-white border-l border-slate-200 flex-col items-center py-3 gap-4 text-slate-400 shrink-0 no-print">
               <button
@@ -965,7 +1070,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* TOAST STACK */}
-      <div className="fixed bottom-11 right-14 z-50 space-y-2 max-w-sm w-full pointer-events-none">
+      <div className="fixed bottom-3 left-3 right-3 sm:left-auto sm:bottom-11 sm:right-14 z-50 space-y-2 sm:max-w-sm sm:w-full pointer-events-none">
         {toasts.map((t) => (
           <div
             key={t.id}

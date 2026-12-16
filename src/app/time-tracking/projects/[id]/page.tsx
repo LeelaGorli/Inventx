@@ -388,7 +388,7 @@ export default function ProjectDetailPage() {
         )}
 
         {activeTab === 'timesheet' && (
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 overflow-x-auto">
             {currentUser?.role !== 'customer' && (
               <form
                 onSubmit={(e) => {
@@ -476,7 +476,7 @@ export default function ProjectDetailPage() {
         )}
 
         {activeTab === 'invoices' && (
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
                 <tr>

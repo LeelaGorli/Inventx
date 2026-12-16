@@ -51,8 +51,8 @@ export default function NewPackagePage() {
         <form onSubmit={handleSubmit} className="p-6 max-w-4xl space-y-5 text-xs flex-1">
           <div className="max-w-xl space-y-4">
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-slate-700 font-medium">Customer Name</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Customer Name</label>
+              <div className="col-span-12 sm:col-span-8">
                 <select
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
@@ -68,8 +68,8 @@ export default function NewPackagePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-4 text-rose-600 font-medium">Sales Order#*</label>
-              <div className="col-span-8">
+              <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Sales Order#*</label>
+              <div className="col-span-12 sm:col-span-8">
                 <select
                   value={salesOrderNumber}
                   onChange={(e) => setSalesOrderNumber(e.target.value)}

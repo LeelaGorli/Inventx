@@ -50,8 +50,8 @@ export default function NewPriceListPage() {
 
         <form onSubmit={handleSubmit} className="p-6 max-w-3xl space-y-5 text-xs flex-1">
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-3 text-rose-600 font-medium">Name*</label>
-            <div className="col-span-9">
+            <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Name*</label>
+            <div className="col-span-12 sm:col-span-9">
               <input
                 type="text"
                 required
@@ -63,8 +63,8 @@ export default function NewPriceListPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-3 text-slate-700 font-medium">Transaction Type</label>
-            <div className="col-span-9 flex items-center gap-6">
+            <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium">Transaction Type</label>
+            <div className="col-span-12 sm:col-span-9 flex items-center gap-6">
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input
                   type="radio"
@@ -85,8 +85,8 @@ export default function NewPriceListPage() {
           </div>
 
           <div className="grid grid-cols-12 items-start gap-3">
-            <label className="col-span-3 text-slate-700 font-medium pt-2">Price List Type</label>
-            <div className="col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium pt-2">Price List Type</label>
+            <div className="col-span-12 sm:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(['All Items', 'Individual Items'] as const).map((mode) => (
                 <button
                   key={mode}
@@ -117,8 +117,8 @@ export default function NewPriceListPage() {
           </div>
 
           <div className="grid grid-cols-12 items-start gap-3">
-            <label className="col-span-3 text-slate-700 font-medium pt-2">Description</label>
-            <div className="col-span-9">
+            <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium pt-2">Description</label>
+            <div className="col-span-12 sm:col-span-9">
               <textarea
                 rows={3}
                 value={description}
@@ -130,8 +130,8 @@ export default function NewPriceListPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-3 text-rose-600 font-medium">Percentage*</label>
-            <div className="col-span-9 flex">
+            <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Percentage*</label>
+            <div className="col-span-12 sm:col-span-9 flex">
               <select
                 value={adjustmentType}
                 onChange={(e) => setAdjustmentType(e.target.value as 'Markup' | 'Markdown')}
@@ -155,8 +155,8 @@ export default function NewPriceListPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-3 text-rose-600 font-medium">Round Off To*</label>
-            <div className="col-span-9">
+            <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Round Off To*</label>
+            <div className="col-span-12 sm:col-span-9">
               <select
                 value={roundOffTo}
                 onChange={(e) => setRoundOffTo(e.target.value)}

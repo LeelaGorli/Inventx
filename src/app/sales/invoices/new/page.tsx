@@ -111,8 +111,8 @@ export default function NewInvoicePage() {
         <div className="p-6 max-w-6xl space-y-6 text-xs flex-1">
           <div className="max-w-3xl space-y-4">
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-3 text-rose-600 font-medium">Customer Name*</label>
-              <div className="col-span-9">
+              <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Customer Name*</label>
+              <div className="col-span-12 sm:col-span-9">
                 <select
                   value={customerId}
                   onChange={(e) => setCustomerId(e.target.value)}
@@ -128,8 +128,8 @@ export default function NewInvoicePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-3 text-rose-600 font-medium">Invoice#*</label>
-              <div className="col-span-9">
+              <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Invoice#*</label>
+              <div className="col-span-12 sm:col-span-9">
                 <input
                   type="text"
                   value={invoiceNumber}
@@ -140,8 +140,8 @@ export default function NewInvoicePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-3 text-slate-700 font-medium">Order Number</label>
-              <div className="col-span-9">
+              <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium">Order Number</label>
+              <div className="col-span-12 sm:col-span-9">
                 <input
                   type="text"
                   value={orderNumber}
@@ -152,8 +152,8 @@ export default function NewInvoicePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-3 text-rose-600 font-medium">Invoice Date*</label>
-              <div className="col-span-9 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Invoice Date*</label>
+              <div className="col-span-12 sm:col-span-9 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
                   type="date"
                   value={invoiceDate}
@@ -180,8 +180,8 @@ export default function NewInvoicePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-3 text-slate-700 font-medium">Salesperson</label>
-              <div className="col-span-9">
+              <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium">Salesperson</label>
+              <div className="col-span-12 sm:col-span-9">
                 <input
                   type="text"
                   value={salesperson}
@@ -192,8 +192,8 @@ export default function NewInvoicePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-3 text-rose-600 font-medium">Reference Number*</label>
-              <div className="col-span-9">
+              <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Reference Number*</label>
+              <div className="col-span-12 sm:col-span-9">
                 <input
                   type="text"
                   value={referenceNumber}
@@ -204,8 +204,8 @@ export default function NewInvoicePage() {
             </div>
 
             <div className="grid grid-cols-12 items-start gap-3">
-              <label className="col-span-3 text-slate-700 font-medium pt-2">Subject</label>
-              <div className="col-span-9">
+              <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium pt-2">Subject</label>
+              <div className="col-span-12 sm:col-span-9">
                 <textarea
                   rows={2}
                   value={subject}
@@ -217,8 +217,8 @@ export default function NewInvoicePage() {
             </div>
 
             <div className="grid grid-cols-12 items-center gap-3">
-              <label className="col-span-3 text-slate-700 font-medium">Warehouse</label>
-              <div className="col-span-9">
+              <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium">Warehouse</label>
+              <div className="col-span-12 sm:col-span-9">
                 <select
                   value={warehouse}
                   onChange={(e) => setWarehouse(e.target.value)}

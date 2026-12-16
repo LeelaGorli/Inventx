@@ -70,8 +70,8 @@ export default function NewItemPage() {
             {/* Left Form Fields */}
             <div className="lg:col-span-7 space-y-4 text-xs">
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-rose-600 font-medium">Name*</label>
-                <div className="col-span-8">
+                <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Name*</label>
+                <div className="col-span-12 sm:col-span-8">
                   <input
                     type="text"
                     required
@@ -84,8 +84,8 @@ export default function NewItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-slate-700 font-medium">Type</label>
-                <div className="col-span-8 flex items-center gap-6">
+                <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Type</label>
+                <div className="col-span-12 sm:col-span-8 flex items-center gap-6">
                   <label className="inline-flex items-center gap-2 cursor-pointer">
                     <input
                       type="radio"
@@ -106,8 +106,8 @@ export default function NewItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-slate-700 font-medium">Category</label>
-                <div className="col-span-8">
+                <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Category</label>
+                <div className="col-span-12 sm:col-span-8">
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
@@ -124,8 +124,8 @@ export default function NewItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-slate-700 font-medium">Brand</label>
-                <div className="col-span-8">
+                <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Brand</label>
+                <div className="col-span-12 sm:col-span-8">
                   <input
                     type="text"
                     value={brand}
@@ -137,8 +137,8 @@ export default function NewItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-slate-700 font-medium">Manufacturer</label>
-                <div className="col-span-8">
+                <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Manufacturer</label>
+                <div className="col-span-12 sm:col-span-8">
                   <input
                     type="text"
                     value={manufacturer}
@@ -150,8 +150,8 @@ export default function NewItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-slate-700 font-medium">HSN Code</label>
-                <div className="col-span-8">
+                <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">HSN Code</label>
+                <div className="col-span-12 sm:col-span-8">
                   <input
                     type="text"
                     value={hsnSac}
@@ -163,8 +163,8 @@ export default function NewItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-rose-600 font-medium">Tax Preference*</label>
-                <div className="col-span-8">
+                <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Tax Preference*</label>
+                <div className="col-span-12 sm:col-span-8">
                   <select
                     value={taxPref}
                     onChange={(e) => setTaxPref(e.target.value)}
@@ -226,8 +226,8 @@ export default function NewItemPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
               <div className="lg:col-span-6 grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-slate-700 font-medium">Item Type</label>
-                <div className="col-span-8 flex gap-2">
+                <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Item Type</label>
+                <div className="col-span-12 sm:col-span-8 flex gap-2">
                   <button
                     type="button"
                     onClick={() => setItemMode('single')}
@@ -256,8 +256,8 @@ export default function NewItemPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-6 grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-rose-600 font-medium">Unit*</label>
-                <div className="col-span-8">
+                <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Unit*</label>
+                <div className="col-span-12 sm:col-span-8">
                   <select
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
@@ -274,8 +274,8 @@ export default function NewItemPage() {
               </div>
 
               <div className="lg:col-span-6 grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-slate-700 font-medium">SKU</label>
-                <div className="col-span-8">
+                <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">SKU</label>
+                <div className="col-span-12 sm:col-span-8">
                   <input
                     type="text"
                     value={sku}
@@ -293,8 +293,8 @@ export default function NewItemPage() {
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-slate-800">Sales Information</h3>
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-rose-600 font-medium">Selling Price*</label>
-                <div className="col-span-8 flex">
+                <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Selling Price*</label>
+                <div className="col-span-12 sm:col-span-8 flex">
                   <span className="h-9 px-2.5 bg-slate-100 border border-r-0 border-slate-200 rounded-l-md flex items-center text-slate-600">
                     INR
                   </span>
@@ -308,8 +308,8 @@ export default function NewItemPage() {
                 </div>
               </div>
               <div className="grid grid-cols-12 items-start gap-3">
-                <label className="col-span-4 text-slate-700 font-medium pt-2">Description</label>
-                <div className="col-span-8">
+                <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium pt-2">Description</label>
+                <div className="col-span-12 sm:col-span-8">
                   <textarea
                     rows={2}
                     value={description}
@@ -323,8 +323,8 @@ export default function NewItemPage() {
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-slate-800">Purchase &amp; Inventory Information</h3>
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-rose-600 font-medium">Cost Price*</label>
-                <div className="col-span-8 flex">
+                <label className="col-span-12 sm:col-span-4 text-rose-600 font-medium">Cost Price*</label>
+                <div className="col-span-12 sm:col-span-8 flex">
                   <span className="h-9 px-2.5 bg-slate-100 border border-r-0 border-slate-200 rounded-l-md flex items-center text-slate-600">
                     INR
                   </span>
@@ -338,8 +338,8 @@ export default function NewItemPage() {
                 </div>
               </div>
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-4 text-slate-700 font-medium">Opening Stock</label>
-                <div className="col-span-8">
+                <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium">Opening Stock</label>
+                <div className="col-span-12 sm:col-span-8">
                   <input
                     type="number"
                     value={stockOnHand}
@@ -349,8 +349,8 @@ export default function NewItemPage() {
                 </div>
               </div>
               <div className="grid grid-cols-12 items-start gap-3">
-                <label className="col-span-4 text-slate-700 font-medium pt-2">Purchase Description</label>
-                <div className="col-span-8">
+                <label className="col-span-12 sm:col-span-4 text-slate-700 font-medium pt-2">Purchase Description</label>
+                <div className="col-span-12 sm:col-span-8">
                   <textarea
                     rows={2}
                     value={purchaseDescription}

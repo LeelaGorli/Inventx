@@ -85,8 +85,8 @@ export default function NewCompositeItemPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-8 space-y-4">
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-3 text-rose-600 font-medium">Name*</label>
-                <div className="col-span-9">
+                <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Name*</label>
+                <div className="col-span-12 sm:col-span-9">
                   <input
                     type="text"
                     required
@@ -99,8 +99,8 @@ export default function NewCompositeItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-start gap-3">
-                <label className="col-span-3 text-rose-600 font-medium pt-1">Item Type*</label>
-                <div className="col-span-9 space-y-2.5">
+                <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium pt-1">Item Type*</label>
+                <div className="col-span-12 sm:col-span-9 space-y-2.5">
                   <label className="flex items-start gap-2 cursor-pointer">
                     <input
                       type="radio"
@@ -133,8 +133,8 @@ export default function NewCompositeItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-3 text-slate-700 font-medium">SKU</label>
-                <div className="col-span-9">
+                <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium">SKU</label>
+                <div className="col-span-12 sm:col-span-9">
                   <input
                     type="text"
                     value={sku}
@@ -145,8 +145,8 @@ export default function NewCompositeItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-3 text-rose-600 font-medium">Unit*</label>
-                <div className="col-span-9">
+                <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Unit*</label>
+                <div className="col-span-12 sm:col-span-9">
                   <select
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
@@ -160,8 +160,8 @@ export default function NewCompositeItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-3 text-slate-700 font-medium">Category</label>
-                <div className="col-span-9">
+                <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium">Category</label>
+                <div className="col-span-12 sm:col-span-9">
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
@@ -175,8 +175,8 @@ export default function NewCompositeItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <div className="col-span-3" />
-                <div className="col-span-9">
+                <div className="col-span-12 sm:col-span-3" />
+                <div className="col-span-12 sm:col-span-9">
                   <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700">
                     <input
                       type="checkbox"
@@ -189,8 +189,8 @@ export default function NewCompositeItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-3 text-slate-700 font-medium">HSN Code</label>
-                <div className="col-span-9">
+                <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium">HSN Code</label>
+                <div className="col-span-12 sm:col-span-9">
                   <input
                     type="text"
                     value={hsnCode}
@@ -201,8 +201,8 @@ export default function NewCompositeItemPage() {
               </div>
 
               <div className="grid grid-cols-12 items-center gap-3">
-                <label className="col-span-3 text-rose-600 font-medium">Tax Preference*</label>
-                <div className="col-span-9">
+                <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Tax Preference*</label>
+                <div className="col-span-12 sm:col-span-9">
                   <select
                     value={taxPref}
                     onChange={(e) => setTaxPref(e.target.value)}

@@ -50,7 +50,7 @@ export default function NewAssemblyPage() {
 
         <div className="p-6 max-w-4xl space-y-5 text-xs flex-1">
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-3 text-rose-600 font-medium">Composite Item*</label>
+            <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Composite Item*</label>
             <div className="col-span-6">
               <select
                 value={compositeName}
@@ -67,7 +67,7 @@ export default function NewAssemblyPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-3 text-rose-600 font-medium">Assembly#*</label>
+            <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Assembly#*</label>
             <div className="col-span-6">
               <input
                 type="text"
@@ -79,7 +79,7 @@ export default function NewAssemblyPage() {
           </div>
 
           <div className="grid grid-cols-12 items-start gap-3">
-            <label className="col-span-3 text-slate-700 font-medium pt-2">Description</label>
+            <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium pt-2">Description</label>
             <div className="col-span-6">
               <textarea
                 rows={2}
@@ -91,7 +91,7 @@ export default function NewAssemblyPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-3 text-rose-600 font-medium">Assembled Date*</label>
+            <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Assembled Date*</label>
             <div className="col-span-6">
               <input
                 type="date"
@@ -103,7 +103,7 @@ export default function NewAssemblyPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-3 text-rose-600 font-medium">Quantity to Assemble*</label>
+            <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Quantity to Assemble*</label>
             <div className="col-span-6">
               <input
                 type="number"
@@ -116,7 +116,7 @@ export default function NewAssemblyPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-3 text-rose-600 font-medium">Warehouse Name*</label>
+            <label className="col-span-12 sm:col-span-3 text-rose-600 font-medium">Warehouse Name*</label>
             <div className="col-span-6">
               <select
                 value={warehouse}
@@ -131,7 +131,7 @@ export default function NewAssemblyPage() {
           </div>
 
           <div className="grid grid-cols-12 items-center gap-3">
-            <label className="col-span-3 text-slate-700 font-medium">Project</label>
+            <label className="col-span-12 sm:col-span-3 text-slate-700 font-medium">Project</label>
             <div className="col-span-6">
               <select
                 value={projectName}
