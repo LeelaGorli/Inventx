@@ -13,7 +13,8 @@ interface AddExtraWorkModalProps {
 }
 
 export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraWorkModalProps) {
-  const { projects, items, submitExtraWorkRequest } = useAppStore();
+  const { projects, items, currentUser, submitExtraWorkRequest } = useAppStore();
+  const isFieldEngineer = !currentUser || currentUser.role === 'field_engineer';
 
   const [projectId, setProjectId] = useState(defaultProjectId || projects[0]?.id || '');
   const [workType, setWorkType] = useState<WorkChangeType>('New Work');
@@ -136,7 +137,9 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
             <div>
               <h2 className="text-sm font-semibold">Add Field Extra Work / Change Request</h2>
               <p className="text-[11px] text-slate-300">
-                Add extra items or new deliveries requested by the customer on-site. Customer will be notified to accept before Finance invoices.
+                {isFieldEngineer
+                  ? 'Add extra items or new deliveries requested on-site. Sales Team will add item amounts before sending to the customer.'
+                  : 'Add extra items or new deliveries requested by the customer on-site. Customer will be notified to accept before Finance invoices.'}
               </p>
             </div>
           </div>
@@ -167,8 +170,12 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
               </select>
               {selectedProject && (
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Customer: <strong className="text-slate-700">{selectedProject.customerName}</strong> · Base Cost:{' '}
-                  {formatINR(selectedProject.rate)}
+                  Customer: <strong className="text-slate-700">{selectedProject.customerName}</strong>
+                  {!isFieldEngineer && (
+                    <>
+                      {' '}· Base Cost: {formatINR(selectedProject.rate)}
+                    </>
+                  )}
                 </p>
               )}
             </div>
@@ -255,9 +262,14 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
                     <th className="text-left px-3 py-2 min-w-[180px]">Item &amp; Description</th>
                     <th className="text-left px-3 py-2 w-24">Type</th>
                     <th className="text-right px-3 py-2 w-20">Qty</th>
-                    <th className="text-right px-3 py-2 w-28">Rate (₹)</th>
-                    <th className="text-right px-3 py-2 w-20">GST %</th>
-                    <th className="text-right px-3 py-2 w-28">Amount</th>
+                    <th className="text-left px-3 py-2 w-20">Unit</th>
+                    {!isFieldEngineer && (
+                      <>
+                        <th className="text-right px-3 py-2 w-28">Rate (₹)</th>
+                        <th className="text-right px-3 py-2 w-20">GST %</th>
+                        <th className="text-right px-3 py-2 w-28">Amount</th>
+                      </>
+                    )}
                     <th className="w-9" />
                   </tr>
                 </thead>
@@ -341,42 +353,59 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
                         </td>
                         <td className="p-2">
                           <input
-                            type="number"
-                            min={0}
-                            step="any"
-                            value={row.rate}
+                            type="text"
+                            value={row.unit}
                             onChange={(e) =>
                               setLineItems((prev) =>
-                                prev.map((r, i) =>
-                                  i === idx ? { ...r, rate: Number(e.target.value) || 0 } : r
-                                )
+                                prev.map((r, i) => (i === idx ? { ...r, unit: e.target.value } : r))
                               )
                             }
-                            className="w-full h-8 px-2 text-xs text-right border border-slate-200 rounded"
+                            placeholder="Nos"
+                            className="w-full h-8 px-2 text-xs border border-slate-200 rounded"
                           />
                         </td>
-                        <td className="p-2">
-                          <select
-                            value={row.gstPercent}
-                            onChange={(e) =>
-                              setLineItems((prev) =>
-                                prev.map((r, i) =>
-                                  i === idx ? { ...r, gstPercent: Number(e.target.value) } : r
-                                )
-                              )
-                            }
-                            className="w-full h-8 px-1.5 text-xs text-right border border-slate-200 rounded bg-white"
-                          >
-                            <option value={0}>0%</option>
-                            <option value={5}>5%</option>
-                            <option value={12}>12%</option>
-                            <option value={18}>18%</option>
-                            <option value={28}>28%</option>
-                          </select>
-                        </td>
-                        <td className="p-2 text-right font-semibold text-slate-800 pt-3.5">
-                          {formatINR(lineAmount)}
-                        </td>
+                        {!isFieldEngineer && (
+                          <>
+                            <td className="p-2">
+                              <input
+                                type="number"
+                                min={0}
+                                step="any"
+                                value={row.rate}
+                                onChange={(e) =>
+                                  setLineItems((prev) =>
+                                    prev.map((r, i) =>
+                                      i === idx ? { ...r, rate: Number(e.target.value) || 0 } : r
+                                    )
+                                  )
+                                }
+                                className="w-full h-8 px-2 text-xs text-right border border-slate-200 rounded"
+                              />
+                            </td>
+                            <td className="p-2">
+                              <select
+                                value={row.gstPercent}
+                                onChange={(e) =>
+                                  setLineItems((prev) =>
+                                    prev.map((r, i) =>
+                                      i === idx ? { ...r, gstPercent: Number(e.target.value) } : r
+                                    )
+                                  )
+                                }
+                                className="w-full h-8 px-1.5 text-xs text-right border border-slate-200 rounded bg-white"
+                              >
+                                <option value={0}>0%</option>
+                                <option value={5}>5%</option>
+                                <option value={12}>12%</option>
+                                <option value={18}>18%</option>
+                                <option value={28}>28%</option>
+                              </select>
+                            </td>
+                            <td className="p-2 text-right font-semibold text-slate-800 pt-3.5">
+                              {formatINR(lineAmount)}
+                            </td>
+                          </>
+                        )}
                         <td className="p-2 pt-3 text-center">
                           <button
                             type="button"
@@ -399,27 +428,55 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-slate-50 border border-slate-200 rounded-lg p-4">
             <div className="text-xs text-slate-600 space-y-1">
               <p className="font-semibold text-slate-800">Next Step After Submission:</p>
-              <p>
-                &bull; Status becomes <strong className="text-amber-700">Pending Customer Approval</strong>.
-              </p>
-              <p>
-                &bull; Customer receives an alert to inspect and <strong>Accept</strong> before Finance invoices.
-              </p>
+              {isFieldEngineer ? (
+                <>
+                  <p>
+                    &bull; Status becomes <strong className="text-sky-700">Pending Sales Pricing</strong>.
+                  </p>
+                  <p>
+                    &bull; <strong>Sales Team</strong> receives an alert to add item amounts and forward to the customer.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    &bull; Status becomes <strong className="text-amber-700">Pending Customer Approval</strong>.
+                  </p>
+                  <p>
+                    &bull; Customer receives an alert to inspect and <strong>Accept</strong> before Finance invoices.
+                  </p>
+                </>
+              )}
             </div>
-            <div className="min-w-[240px] space-y-1.5 text-xs">
-              <div className="flex justify-between text-slate-600">
-                <span>Subtotal</span>
-                <span>{formatINR(totals.subtotal)}</span>
+            {isFieldEngineer ? (
+              <div className="min-w-[200px] space-y-1.5 text-xs">
+                <div className="flex justify-between text-slate-600">
+                  <span>Total Line Items</span>
+                  <span className="font-semibold text-slate-900">{lineItems.length}</span>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Total Quantity</span>
+                  <span className="font-semibold text-slate-900">
+                    {lineItems.reduce((s, r) => s + (Number(r.quantity) || 0), 0)}
+                  </span>
+                </div>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Total GST (CGST + SGST)</span>
-                <span>{formatINR(totals.gstAmount)}</span>
+            ) : (
+              <div className="min-w-[240px] space-y-1.5 text-xs">
+                <div className="flex justify-between text-slate-600">
+                  <span>Subtotal</span>
+                  <span>{formatINR(totals.subtotal)}</span>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Total GST (CGST + SGST)</span>
+                  <span>{formatINR(totals.gstAmount)}</span>
+                </div>
+                <div className="flex justify-between text-sm font-bold text-slate-900 pt-1.5 border-t border-slate-200">
+                  <span>Extra Work Total</span>
+                  <span className="text-[#18b277]">{formatINR(totals.total)}</span>
+                </div>
               </div>
-              <div className="flex justify-between text-sm font-bold text-slate-900 pt-1.5 border-t border-slate-200">
-                <span>Extra Work Total</span>
-                <span className="text-[#18b277]">{formatINR(totals.total)}</span>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Actions */}
@@ -435,7 +492,7 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
               type="submit"
               className="px-5 py-2 text-xs font-semibold text-white bg-[#18b277] hover:bg-[#139b66] rounded-md shadow-xs cursor-pointer"
             >
-              Submit &amp; Notify Customer
+              {isFieldEngineer ? 'Submit to Sales Team' : 'Submit & Notify Customer'}
             </button>
           </div>
         </form>

@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 import { formatDate, formatINR } from '@/lib/format';
 import { Expense } from '@/types';
@@ -12,6 +13,11 @@ import { Expense } from '@/types';
 export default function ExpensesPage() {
   const { expenses, projects, addExpense } = useAppStore();
   const [newOpen, setNewOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(
+    () => expenses.find((e) => e.id === selectedId) || null,
+    [expenses, selectedId]
+  );
 
   const [category, setCategory] = useState('Field Travel & Lodging');
   const [vendorName, setVendorName] = useState('Rajesh Kumar (Reimbursement)');
@@ -36,8 +42,8 @@ export default function ExpensesPage() {
     setNewOpen(false);
   };
 
-  return (
-    <AppShell>
+  const listView = (
+    <>
       <PageHeader
         title="Expenses"
         subtitle="Field site expenses, travel reimbursements & project cost tracking"
@@ -60,9 +66,13 @@ export default function ExpensesPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {expenses.map((exp) => (
-                <tr key={exp.id} className="hover:bg-slate-50">
+                <tr
+                  key={exp.id}
+                  onClick={() => setSelectedId(exp.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
                   <td className="px-4 py-3 text-slate-600">{formatDate(exp.date)}</td>
-                  <td className="px-4 py-3 font-semibold text-blue-600">{exp.category}</td>
+                  <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{exp.category}</td>
                   <td className="px-4 py-3 text-slate-800">{exp.vendorName}</td>
                   <td className="px-4 py-3 text-xs text-slate-600">{exp.projectName || '—'}</td>
                   <td className="px-4 py-3 text-slate-600">{exp.paidThrough}</td>
@@ -78,6 +88,62 @@ export default function ExpensesPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(e) => setSelectedId(e.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={expenses}
+        getId={(e) => e.id}
+        listTitle="All Expenses"
+        onNewClick={() => setNewOpen(true)}
+        mapItem={(e) => ({
+          id: e.id,
+          title: e.category,
+          rightPrimary: formatINR(e.amount),
+          statusText: e.status.toUpperCase(),
+          statusTone: e.status === 'Billable' ? 'indigo' : 'slate',
+          rightSecondary: formatDate(e.date),
+          subtitle: e.vendorName,
+        })}
+        detailTitle={(e) => `${e.category} (${e.reference})`}
+        detailBadge={(e) => <StatusBadge status={e.status} />}
+        renderDetail={(e) => (
+          <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div>
+                <span className="text-slate-400 block">Expense Amount</span>
+                <strong className="text-lg text-slate-900">{formatINR(e.amount)}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">GST Component</span>
+                <strong className="text-slate-800">{formatINR(e.gstAmount)}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Paid Through</span>
+                <strong className="text-slate-800">{e.paidThrough}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Vendor / Employee</span>
+                <strong className="text-slate-800">{e.vendorName}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Project</span>
+                <strong className="text-blue-600">{e.projectName || 'General Overhead'}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Reference #</span>
+                <strong className="font-mono text-slate-800">{e.reference}</strong>
+              </div>
+            </div>
+          </div>
+        )}
+      />
 
       {newOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">

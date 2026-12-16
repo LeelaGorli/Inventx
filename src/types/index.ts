@@ -1,4 +1,4 @@
-export type UserRole = 'field_engineer' | 'customer' | 'finance';
+export type UserRole = 'field_engineer' | 'sales_team' | 'customer' | 'finance';
 
 export interface DemoUser {
   id: string;
@@ -14,6 +14,7 @@ export interface DemoUser {
 }
 
 export type ExtraWorkStatus =
+  | 'pending_sales'
   | 'pending_customer'
   | 'customer_approved'
   | 'customer_rejected'
@@ -61,6 +62,9 @@ export interface ExtraWorkRequest {
   gstAmount: number;
   totalAmount: number;
   status: ExtraWorkStatus;
+  salesPricedAt?: string;
+  salesPricedBy?: string;
+  salesNotes?: string;
   customerDecisionAt?: string;
   customerDecisionBy?: string;
   customerNotes?: string;

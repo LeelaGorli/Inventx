@@ -13,6 +13,7 @@ import {
   Lock,
   Mail,
   ShieldCheck,
+  Tag,
   UserCheck,
 } from 'lucide-react';
 import { useAppStore } from '@/context/AppStoreContext';
@@ -29,7 +30,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (hydrated && currentUser) {
-      if (currentUser.role === 'customer') {
+      if (currentUser.role === 'customer' || currentUser.role === 'sales_team') {
         router.replace('/time-tracking/extra-work');
       } else if (currentUser.role === 'field_engineer') {
         router.replace('/time-tracking/projects');
@@ -48,7 +49,7 @@ export default function LoginPage() {
       return;
     }
     const matched = DEMO_USERS.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (matched?.role === 'customer') {
+    if (matched?.role === 'customer' || matched?.role === 'sales_team') {
       router.push('/time-tracking/extra-work');
     } else if (matched?.role === 'field_engineer') {
       router.push('/time-tracking/projects');
@@ -59,7 +60,7 @@ export default function LoginPage() {
 
   const handleQuickLogin = (role: UserRole) => {
     loginAsRole(role);
-    if (role === 'customer') {
+    if (role === 'customer' || role === 'sales_team') {
       router.push('/time-tracking/extra-work');
     } else if (role === 'field_engineer') {
       router.push('/time-tracking/projects');
@@ -71,11 +72,15 @@ export default function LoginPage() {
   const roleMeta: Record<UserRole, { icon: React.ComponentType<{ className?: string }>; desc: string }> = {
     field_engineer: {
       icon: Hammer,
-      desc: 'Site execution, Timesheets & Add Extra Work / Change Requests for customer sign-off.',
+      desc: 'Site execution, Timesheets & Add Extra Work items/quantities (sent to Sales Team).',
+    },
+    sales_team: {
+      icon: Tag,
+      desc: 'Review Field Engineer extra items, add unit rates/amounts & forward to Customer.',
     },
     customer: {
       icon: UserCheck,
-      desc: 'Review Extra Work items added on-site, Accept/Decline & view Tax Invoices.',
+      desc: 'Review priced Extra Work items, Accept/Decline & view Tax Invoices.',
     },
     finance: {
       icon: Landmark,
@@ -238,18 +243,22 @@ export default function LoginPage() {
               <ClipboardCheck className="w-4 h-4 text-[#18b277]" />
               New Field Extra Work &rarr; Approval &rarr; Invoicing Process
             </p>
-            <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-600">
+            <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] text-slate-600">
               <div className="p-2 rounded-lg bg-sky-50 border border-sky-100">
                 <p className="font-semibold text-sky-900">1. Field Engineer</p>
-                <p className="mt-0.5">Adds on-site extra work or delivery items to any Project.</p>
+                <p className="mt-0.5">Adds extra items &amp; quantities on-site (no pricing inputs).</p>
+              </div>
+              <div className="p-2 rounded-lg bg-amber-50 border border-amber-100">
+                <p className="font-semibold text-amber-900">2. Sales Team</p>
+                <p className="mt-0.5">Adds unit rates &amp; amounts, then forwards to Customer.</p>
               </div>
               <div className="p-2 rounded-lg bg-violet-50 border border-violet-100">
-                <p className="font-semibold text-violet-900">2. Customer Accepts</p>
-                <p className="mt-0.5">Customer reviews cost &amp; approves. Finance gets notified instantly.</p>
+                <p className="font-semibold text-violet-900">3. Customer Accepts</p>
+                <p className="mt-0.5">Customer reviews cost &amp; approves. Finance gets notified.</p>
               </div>
               <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100">
                 <p className="font-semibold text-emerald-900 flex items-center gap-1">
-                  3. Finance Invoices <CheckCircle2 className="w-3 h-3" />
+                  4. Finance Invoices <CheckCircle2 className="w-3 h-3" />
                 </p>
                 <p className="mt-0.5">Generates GST Invoice for New Work/Delivery &amp; sends to Customer.</p>
               </div>

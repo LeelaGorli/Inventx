@@ -12,34 +12,24 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
-  X,
+  Warehouse,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 import { formatINR } from '@/lib/format';
-import { CatalogItem } from '@/types';
 
 export default function ItemsPage() {
-  const { items, addItem } = useAppStore();
+  const { items, currentUser } = useAppStore();
+  const isFieldEngineer = currentUser?.role === 'field_engineer';
+
   const [filter, setFilter] = useState('All Items');
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [sortAsc, setSortAsc] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [activeItem, setActiveItem] = useState<CatalogItem | null>(null);
-  const [newOpen, setNewOpen] = useState(false);
-
-  const [name, setName] = useState('');
-  const [sku, setSku] = useState('');
-  const [type, setType] = useState<CatalogItem['type']>('Goods');
-  const [unit, setUnit] = useState('Nos');
-  const [hsnSac, setHsnSac] = useState('90278090');
-  const [sellingPrice, setSellingPrice] = useState('12000');
-  const [purchasePrice, setPurchasePrice] = useState('8500');
-  const [gstPercent, setGstPercent] = useState('18');
-  const [stockOnHand, setStockOnHand] = useState('10');
-  const [description, setDescription] = useState('');
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const base = items.filter((it) => {
@@ -61,34 +51,13 @@ export default function ItemsPage() {
     );
   }, [filter, items, search, sortAsc]);
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    addItem({
-      sku: sku.trim() || `NX-${Math.floor(100 + Math.random() * 900)}`,
-      name: name.trim(),
-      type,
-      description: description.trim() || name.trim(),
-      unit,
-      hsnSac,
-      sellingPrice: Number(sellingPrice) || 0,
-      purchasePrice: Number(purchasePrice) || 0,
-      gstPercent: Number(gstPercent) || 18,
-      stockOnHand: Number(stockOnHand) || 0,
-      reorderLevel: 5,
-      warehouse: 'Hyderabad Main Hub',
-      category: type === 'Service' ? 'Engineering Services' : 'Instrumentation',
-      status: 'Active',
-    });
-    setName('');
-    setSku('');
-    setDescription('');
-    setNewOpen(false);
-  };
+  const activeItem = useMemo(
+    () => items.find((i) => i.id === activeItemId) || null,
+    [activeItemId, items]
+  );
 
-  return (
-    <AppShell>
-      {/* ZOHO BOOKS ITEMS HEADER BAR */}
+  const listView = (
+    <>
       <div className="bg-white border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <select
@@ -149,13 +118,15 @@ export default function ItemsPage() {
             </button>
           </div>
 
-          <Link
-            href="/items/new"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#18b277] hover:bg-[#139b66] text-white text-xs font-semibold shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>New</span>
-          </Link>
+          {!isFieldEngineer && (
+            <Link
+              href="/items/new"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#18b277] hover:bg-[#139b66] text-white text-xs font-semibold shadow-xs"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>New</span>
+            </Link>
+          )}
 
           <button
             type="button"
@@ -169,7 +140,7 @@ export default function ItemsPage() {
       <div className="p-0 md:p-4">
         {viewMode === 'list' ? (
           <div className="bg-white border border-slate-200 md:rounded-lg shadow-2xs overflow-x-auto">
-            <table className="w-full text-[13px] border-collapse min-w-[1020px]">
+            <table className="w-full text-[13px] border-collapse min-w-[900px]">
               <thead>
                 <tr className="bg-[#f9fafb] border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <th className="py-3 pl-4 pr-2 w-12 text-left">
@@ -197,18 +168,24 @@ export default function ItemsPage() {
                     </button>
                   </th>
                   <th className="py-3 px-3 text-left">SKU</th>
-                  <th className="py-3 px-3 text-left">Purchase Description</th>
-                  <th className="py-3 px-3 text-right">Purchase Rate</th>
                   <th className="py-3 px-3 text-left">Description</th>
-                  <th className="py-3 px-3 text-right">Selling Rate</th>
+                  {!isFieldEngineer && <th className="py-3 px-3 text-right">Purchase Rate</th>}
+                  {!isFieldEngineer && <th className="py-3 px-3 text-right">Selling Rate</th>}
                   <th className="py-3 px-3 text-center">Usage Unit</th>
                   <th className="py-3 px-4 text-right">Stock on Hand</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/80 transition">
-                    <td className="py-3.5 pl-4 pr-2 align-top">
+                  <tr
+                    key={item.id}
+                    onClick={() => setActiveItemId(item.id)}
+                    className="hover:bg-slate-50/90 transition cursor-pointer group"
+                  >
+                    <td
+                      className="py-3.5 pl-4 pr-2 align-top"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <input
                         type="checkbox"
                         checked={selectedIds.includes(item.id)}
@@ -226,32 +203,29 @@ export default function ItemsPage() {
                           <ImageIcon className="w-5 h-5" />
                         </div>
                         <div>
-                          <button
-                            type="button"
-                            onClick={() => setActiveItem(item)}
-                            className="text-left font-medium text-blue-600 hover:underline cursor-pointer leading-snug"
-                          >
+                          <span className="text-left font-medium text-blue-600 group-hover:underline leading-snug">
                             {item.name}
-                          </button>
+                          </span>
                           <p className="text-[11px] text-slate-400 mt-0.5">
-                            HSN: {item.hsnSac} · GST {item.gstPercent}%
+                            HSN: {item.hsnSac}{!isFieldEngineer ? ` · GST ${item.gstPercent}%` : ''}
                           </p>
                         </div>
                       </div>
                     </td>
                     <td className="py-3.5 px-3 align-top font-mono text-xs text-slate-600">{item.sku}</td>
-                    <td className="py-3.5 px-3 align-top text-xs text-slate-600 max-w-[220px]">
+                    <td className="py-3.5 px-3 align-top text-xs text-slate-600 max-w-[260px]">
                       {item.description}
                     </td>
-                    <td className="py-3.5 px-3 align-top text-right text-slate-800">
-                      {formatINR(item.purchasePrice)}
-                    </td>
-                    <td className="py-3.5 px-3 align-top text-xs text-slate-600 max-w-[200px]">
-                      {item.description}
-                    </td>
-                    <td className="py-3.5 px-3 align-top text-right font-semibold text-slate-900">
-                      {formatINR(item.sellingPrice)}
-                    </td>
+                    {!isFieldEngineer && (
+                      <td className="py-3.5 px-3 align-top text-right text-slate-800">
+                        {formatINR(item.purchasePrice)}
+                      </td>
+                    )}
+                    {!isFieldEngineer && (
+                      <td className="py-3.5 px-3 align-top text-right font-semibold text-slate-900">
+                        {formatINR(item.sellingPrice)}
+                      </td>
+                    )}
                     <td className="py-3.5 px-3 align-top text-center text-slate-600">{item.unit}</td>
                     <td className="py-3.5 px-4 align-top text-right">
                       <span
@@ -272,7 +246,7 @@ export default function ItemsPage() {
             {filtered.map((item) => (
               <div
                 key={item.id}
-                onClick={() => setActiveItem(item)}
+                onClick={() => setActiveItemId(item.id)}
                 className="bg-white border border-slate-200 rounded-xl p-4 hover:border-blue-300 transition cursor-pointer flex flex-col justify-between"
               >
                 <div>
@@ -287,10 +261,17 @@ export default function ItemsPage() {
                   <p className="text-xs text-slate-600 mt-2 line-clamp-2">{item.description}</p>
                 </div>
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <div>
-                    <span className="text-slate-400 block">Selling Rate</span>
-                    <strong className="text-slate-900">{formatINR(item.sellingPrice)}</strong>
-                  </div>
+                  {!isFieldEngineer ? (
+                    <div>
+                      <span className="text-slate-400 block">Selling Rate</span>
+                      <strong className="text-slate-900">{formatINR(item.sellingPrice)}</strong>
+                    </div>
+                  ) : (
+                    <div>
+                      <span className="text-slate-400 block">Type</span>
+                      <strong className="text-slate-800">{item.type}</strong>
+                    </div>
+                  )}
                   <div className="text-right">
                     <span className="text-slate-400 block">Stock</span>
                     <strong className="text-slate-800">
@@ -303,216 +284,135 @@ export default function ItemsPage() {
           </div>
         )}
       </div>
+    </>
+  );
 
-      {/* ITEM DETAIL DRAWER */}
-      {activeItem && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 flex justify-end">
-          <div className="w-full max-w-lg bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col">
-            <div className="px-5 py-4 bg-[#1e233a] text-white flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold">{activeItem.name}</h3>
-                <p className="text-[11px] text-slate-300">
-                  SKU: {activeItem.sku} · {activeItem.type}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveItem(null)}
-                className="p-1.5 rounded hover:bg-white/10 text-slate-300 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-5 overflow-y-auto text-xs flex-1">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={activeItem}
+        onSelectItem={(it) => setActiveItemId(it.id)}
+        onCloseDetail={() => setActiveItemId(null)}
+        items={filtered}
+        getId={(it) => it.id}
+        listTitle="All Items"
+        filterOptions={['All Items', 'Goods', 'Services', 'Low Stock']}
+        selectedFilter={filter}
+        onFilterChange={setFilter}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search items..."
+        newHref={!isFieldEngineer ? '/items/new' : undefined}
+        mapItem={(it) => ({
+          id: it.id,
+          title: it.name,
+          rightPrimary: isFieldEngineer ? `${it.stockOnHand} ${it.unit}` : formatINR(it.sellingPrice),
+          statusText: it.stockOnHand <= it.reorderLevel ? 'LOW STOCK' : it.type.toUpperCase(),
+          statusTone: it.stockOnHand <= it.reorderLevel ? 'rose' : 'emerald',
+          rightSecondary: `${it.stockOnHand} ${it.unit}`,
+          subtitle: `${it.sku} · ${it.warehouse}`,
+        })}
+        detailTitle={(it) => it.name}
+        detailBadge={(it) => <StatusBadge status={it.status} />}
+        detailActions={(it) => (
+          <>
+            <span className="px-2.5 py-1 rounded bg-white border border-slate-200 text-slate-600 font-mono">
+              SKU: {it.sku}
+            </span>
+            <Link
+              href="/inventory/adjustments/new"
+              className="px-3 py-1.5 rounded bg-[#18b277] text-white font-semibold hover:bg-[#139b66]"
+            >
+              Adjust Stock
+            </Link>
+          </>
+        )}
+        renderDetail={(it) => (
+          <div className="max-w-4xl space-y-5 text-xs">
+            {!isFieldEngineer && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
                   <p className="text-slate-500">Selling Price</p>
-                  <p className="text-base font-bold text-slate-900 mt-0.5">
-                    {formatINR(activeItem.sellingPrice)}
-                  </p>
+                  <p className="text-lg font-bold text-slate-900 mt-1">{formatINR(it.sellingPrice)}</p>
                 </div>
-                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
                   <p className="text-slate-500">Purchase Cost</p>
-                  <p className="text-base font-bold text-slate-900 mt-0.5">
-                    {formatINR(activeItem.purchasePrice)}
+                  <p className="text-lg font-bold text-slate-900 mt-1">{formatINR(it.purchasePrice)}</p>
+                </div>
+                <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                  <p className="text-slate-500">Stock on Hand</p>
+                  <p className="text-lg font-bold text-[#18b277] mt-1">
+                    {it.stockOnHand} {it.unit}
                   </p>
                 </div>
               </div>
-              <div className="space-y-2 border-t border-slate-100 pt-4">
-                <h4 className="font-bold uppercase text-[11px] text-slate-400">Item Specification</h4>
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-500">Category</span>
-                  <span className="font-medium text-slate-800">{activeItem.category}</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-500">HSN / SAC Code</span>
-                  <span className="font-mono text-slate-800">{activeItem.hsnSac}</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-500">Tax Rate (GST)</span>
-                  <span className="font-medium text-slate-800">{activeItem.gstPercent}%</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-500">Primary Warehouse</span>
-                  <span className="font-medium text-slate-800">{activeItem.warehouse}</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-500">Stock on Hand</span>
-                  <span className="font-bold text-[#18b277]">
-                    {activeItem.stockOnHand} {activeItem.unit}
-                  </span>
-                </div>
-                <div className="pt-2">
-                  <span className="text-slate-500 block mb-1">Description</span>
-                  <p className="text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-200">
-                    {activeItem.description}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+            )}
 
-      {/* NEW ITEM MODAL */}
-      {newOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#1e233a] text-white flex items-center justify-between">
-              <h3 className="text-sm font-semibold">New Item</h3>
-              <button
-                type="button"
-                onClick={() => setNewOpen(false)}
-                className="p-1 rounded hover:bg-white/10 text-slate-300 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-2xs">
+              <div className="flex items-start gap-4 pb-4 border-b border-slate-100">
+                <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 shrink-0">
+                  <Package className="w-7 h-7" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">{it.name}</h3>
+                  <p className="text-slate-500 mt-1">{it.description}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2.5">
+                  <h4 className="font-bold uppercase text-[11px] text-slate-400">Primary Details</h4>
+                  <div className="flex justify-between py-1 border-b border-slate-100">
+                    <span className="text-slate-500">Item Type</span>
+                    <span className="font-medium text-slate-800">{it.type}</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-100">
+                    <span className="text-slate-500">Unit</span>
+                    <span className="font-medium text-slate-800">{it.unit}</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-100">
+                    <span className="text-slate-500">Category</span>
+                    <span className="font-medium text-slate-800">{it.category}</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-100">
+                    <span className="text-slate-500">HSN / SAC Code</span>
+                    <span className="font-mono text-slate-800">{it.hsnSac}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <h4 className="font-bold uppercase text-[11px] text-slate-400">Stock &amp; Location</h4>
+                  <div className="flex justify-between py-1 border-b border-slate-100">
+                    <span className="text-slate-500">Primary Warehouse</span>
+                    <span className="font-medium text-slate-800 inline-flex items-center gap-1">
+                      <Warehouse className="w-3.5 h-3.5 text-slate-400" /> {it.warehouse}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-100">
+                    <span className="text-slate-500">Available Stock</span>
+                    <span className="font-bold text-[#18b277]">
+                      {it.stockOnHand} {it.unit}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-100">
+                    <span className="text-slate-500">Reorder Level</span>
+                    <span className="font-medium text-slate-800">
+                      {it.reorderLevel} {it.unit}
+                    </span>
+                  </div>
+                  {!isFieldEngineer && (
+                    <div className="flex justify-between py-1 border-b border-slate-100">
+                      <span className="text-slate-500">Tax Preference (GST)</span>
+                      <span className="font-medium text-slate-800">{it.gstPercent}%</span>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-            <form onSubmit={handleSave} className="p-5 space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Type</label>
-                  <select
-                    value={type}
-                    onChange={(e) => setType(e.target.value as CatalogItem['type'])}
-                    className="w-full h-9 px-2.5 border border-slate-200 rounded-md bg-white"
-                  >
-                    <option value="Goods">Goods</option>
-                    <option value="Service">Service</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">SKU</label>
-                  <input
-                    type="text"
-                    value={sku}
-                    onChange={(e) => setSku(e.target.value)}
-                    placeholder="NX-NEW-01"
-                    className="w-full h-9 px-3 border border-slate-200 rounded-md"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full h-9 px-3 border border-slate-200 rounded-md"
-                />
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Selling Price (₹)</label>
-                  <input
-                    type="number"
-                    required
-                    value={sellingPrice}
-                    onChange={(e) => setSellingPrice(e.target.value)}
-                    className="w-full h-9 px-2.5 border border-slate-200 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Purchase Price (₹)</label>
-                  <input
-                    type="number"
-                    value={purchasePrice}
-                    onChange={(e) => setPurchasePrice(e.target.value)}
-                    className="w-full h-9 px-2.5 border border-slate-200 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">GST %</label>
-                  <select
-                    value={gstPercent}
-                    onChange={(e) => setGstPercent(e.target.value)}
-                    className="w-full h-9 px-2 border border-slate-200 rounded-md bg-white"
-                  >
-                    <option value="5">5%</option>
-                    <option value="12">12%</option>
-                    <option value="18">18%</option>
-                    <option value="28">28%</option>
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Unit</label>
-                  <input
-                    type="text"
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
-                    className="w-full h-9 px-2.5 border border-slate-200 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">HSN/SAC</label>
-                  <input
-                    type="text"
-                    value={hsnSac}
-                    onChange={(e) => setHsnSac(e.target.value)}
-                    className="w-full h-9 px-2.5 border border-slate-200 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Opening Stock</label>
-                  <input
-                    type="number"
-                    value={stockOnHand}
-                    onChange={(e) => setStockOnHand(e.target.value)}
-                    className="w-full h-9 px-2.5 border border-slate-200 rounded-md"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Description</label>
-                <textarea
-                  rows={2}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full p-2.5 border border-slate-200 rounded-md"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setNewOpen(false)}
-                  className="px-4 py-1.5 rounded border border-slate-200 text-slate-600 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded bg-[#18b277] text-white font-semibold hover:bg-[#139b66] cursor-pointer"
-                >
-                  Save Item
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
+        )}
+      />
     </AppShell>
   );
 }

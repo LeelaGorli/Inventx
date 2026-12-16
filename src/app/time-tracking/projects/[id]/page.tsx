@@ -83,6 +83,7 @@ export default function ProjectDetailPage() {
     );
   }
 
+  const isFieldEngineer = currentUser?.role === 'field_engineer';
   const approvedExtraValue = projectExtraWork
     .filter((e) => e.status === 'customer_approved' || e.status === 'invoiced_sent')
     .reduce((s, e) => s + e.totalAmount, 0);
@@ -132,21 +133,34 @@ export default function ProjectDetailPage() {
         </div>
 
         {/* Summary Metric Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pb-4">
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
-            <p className="text-[11px] text-slate-500">Original Project Value</p>
-            <p className="text-sm font-bold text-slate-900 mt-0.5">{formatINR(project.rate)}</p>
-          </div>
-          <div className="bg-amber-50/60 border border-amber-200 rounded-lg p-3">
-            <p className="text-[11px] text-amber-800">Approved Extra Work</p>
-            <p className="text-sm font-bold text-amber-900 mt-0.5">{formatINR(approvedExtraValue)}</p>
-          </div>
-          <div className="bg-emerald-50/60 border border-emerald-200 rounded-lg p-3">
-            <p className="text-[11px] text-emerald-800">Revised Total Value</p>
-            <p className="text-sm font-bold text-emerald-900 mt-0.5">
-              {formatINR(project.rate + approvedExtraValue)}
-            </p>
-          </div>
+        <div className={`grid grid-cols-2 ${isFieldEngineer ? 'sm:grid-cols-2' : 'sm:grid-cols-4'} gap-3 pb-4`}>
+          {!isFieldEngineer && (
+            <>
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                <p className="text-[11px] text-slate-500">Original Project Value</p>
+                <p className="text-sm font-bold text-slate-900 mt-0.5">{formatINR(project.rate)}</p>
+              </div>
+              <div className="bg-amber-50/60 border border-amber-200 rounded-lg p-3">
+                <p className="text-[11px] text-amber-800">Approved Extra Work</p>
+                <p className="text-sm font-bold text-amber-900 mt-0.5">{formatINR(approvedExtraValue)}</p>
+              </div>
+              <div className="bg-emerald-50/60 border border-emerald-200 rounded-lg p-3">
+                <p className="text-[11px] text-emerald-800">Revised Total Value</p>
+                <p className="text-sm font-bold text-emerald-900 mt-0.5">
+                  {formatINR(project.rate + approvedExtraValue)}
+                </p>
+              </div>
+            </>
+          )}
+          {isFieldEngineer && (
+            <div className="bg-sky-50/60 border border-sky-200 rounded-lg p-3">
+              <p className="text-[11px] text-sky-800">Extra Work Requests</p>
+              <p className="text-sm font-bold text-sky-900 mt-0.5">
+                {projectExtraWork.length} Request(s) ·{' '}
+                {projectExtraWork.reduce((s, r) => s + r.items.length, 0)} Item(s)
+              </p>
+            </div>
+          )}
           <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
             <p className="text-[11px] text-slate-500">Logged Hours</p>
             <p className="text-sm font-bold text-slate-900 mt-0.5">
@@ -161,7 +175,7 @@ export default function ProjectDetailPage() {
             { id: 'extra_work', label: `Extra Work & Change Requests (${projectExtraWork.length})` },
             { id: 'overview', label: `Overview & Tasks (${project.tasks.length})` },
             { id: 'timesheet', label: `Timesheets (${projectTimesheets.length})` },
-            { id: 'invoices', label: `Invoices (${projectInvoices.length})` },
+            ...(!isFieldEngineer ? [{ id: 'invoices', label: `Invoices (${projectInvoices.length})` }] : []),
           ].map((tab) => (
             <button
               key={tab.id}
@@ -235,14 +249,20 @@ export default function ProjectDetailPage() {
                       </div>
 
                       <div className="text-right space-y-2">
-                        <p className="text-base font-bold text-slate-900">{formatINR(req.totalAmount)}</p>
+                        {!isFieldEngineer && (
+                          <p className="text-base font-bold text-slate-900">
+                            {req.status === 'pending_sales' ? 'Pending Sales Pricing' : formatINR(req.totalAmount)}
+                          </p>
+                        )}
                         <div className="flex flex-wrap justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => setSelectedExtraWork(req)}
                             className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
                           >
-                            {currentUser?.role === 'customer' && req.status === 'pending_customer'
+                            {currentUser?.role === 'sales_team' && req.status === 'pending_sales'
+                              ? 'Add Pricing & Send'
+                              : currentUser?.role === 'customer' && req.status === 'pending_customer'
                               ? 'Review & Accept'
                               : 'Inspect Details'}
                           </button>
@@ -257,7 +277,7 @@ export default function ProjectDetailPage() {
                             </button>
                           )}
 
-                          {req.linkedInvoiceId && (
+                          {!isFieldEngineer && req.linkedInvoiceId && (
                             <button
                               type="button"
                               onClick={() => setPreviewInvoiceId(req.linkedInvoiceId!)}

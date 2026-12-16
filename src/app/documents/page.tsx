@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { FileText, FolderOpen, Image as ImageIcon, Upload, X } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 import { DocumentFile } from '@/types';
 
@@ -11,12 +12,20 @@ export default function DocumentsPage() {
   const { documents, addDocument, currentUser } = useAppStore();
   const [folder, setFolder] = useState<'All' | DocumentFile['folder']>('All');
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [docFolder, setDocFolder] = useState<DocumentFile['folder']>('Site Photos');
   const [relatedTo, setRelatedTo] = useState('NXMS26173_HNRSYS_PH');
 
-  const filtered = folder === 'All' ? documents : documents.filter((d) => d.folder === folder);
+  const filtered = useMemo(
+    () => (folder === 'All' ? documents : documents.filter((d) => d.folder === folder)),
+    [documents, folder]
+  );
+  const selected = useMemo(
+    () => documents.find((d) => d.id === selectedId) || null,
+    [documents, selectedId]
+  );
 
   const handleUpload = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,8 +43,8 @@ export default function DocumentsPage() {
     setUploadOpen(false);
   };
 
-  return (
-    <AppShell>
+  const listView = (
+    <>
       <PageHeader
         title="Documents"
         subtitle="Centralized vault for Site Photos, Signed Extra Work Approvals, Customer POs & Tax Invoices"
@@ -77,8 +86,12 @@ export default function DocumentsPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.map((doc) => (
-                <tr key={doc.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-semibold text-blue-600">
+                <tr
+                  key={doc.id}
+                  onClick={() => setSelectedId(doc.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
+                  <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">
                     <span className="inline-flex items-center gap-2">
                       {doc.fileType === 'IMG' ? (
                         <ImageIcon className="w-4 h-4 text-amber-500" />
@@ -99,6 +112,65 @@ export default function DocumentsPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(d) => setSelectedId(d.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={filtered}
+        getId={(d) => d.id}
+        listTitle="All Documents"
+        filterOptions={['All', 'Site Photos', 'Extra Work Approvals', 'Invoices', 'Customer POs', 'Vendor Bills']}
+        selectedFilter={folder}
+        onFilterChange={(v) => setFolder(v as typeof folder)}
+        onNewClick={() => setUploadOpen(true)}
+        mapItem={(d) => ({
+          id: d.id,
+          title: d.name,
+          rightPrimary: d.size,
+          statusText: d.fileType,
+          statusTone: d.fileType === 'IMG' ? 'amber' : 'sky',
+          rightSecondary: d.uploadedAt,
+          subtitle: `${d.folder} · ${d.relatedTo}`,
+        })}
+        detailTitle={(d) => d.name}
+        renderDetail={(d) => (
+          <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-5 text-xs shadow-2xs">
+            <div className="h-44 rounded-lg border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center gap-2 text-slate-500">
+              {d.fileType === 'IMG' ? (
+                <ImageIcon className="w-10 h-10 text-amber-500" />
+              ) : (
+                <FileText className="w-10 h-10 text-rose-500" />
+              )}
+              <p className="font-semibold text-slate-800">{d.name}</p>
+              <p className="text-[11px]">{d.fileType} Document · {d.size}</p>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div>
+                <span className="text-slate-400 block">Folder</span>
+                <strong className="text-slate-900">{d.folder}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Associated With</span>
+                <strong className="text-slate-900">{d.relatedTo}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Uploaded By</span>
+                <strong className="text-slate-900">{d.uploadedBy}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Uploaded Date</span>
+                <strong className="text-slate-900">{d.uploadedAt}</strong>
+              </div>
+            </div>
+          </div>
+        )}
+      />
 
       {uploadOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">

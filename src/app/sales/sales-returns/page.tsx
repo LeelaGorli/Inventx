@@ -1,16 +1,22 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 import { formatINR } from '@/lib/format';
 
 export default function SalesReturnsPage() {
   const { salesReturns, customers, salesOrders, addSalesReturn } = useAppStore();
   const [newOpen, setNewOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(
+    () => salesReturns.find((s) => s.id === selectedId) || null,
+    [salesReturns, selectedId]
+  );
 
   const [customerName, setCustomerName] = useState(customers[0]?.displayName || '');
   const [salesOrderNumber, setSalesOrderNumber] = useState(salesOrders[0]?.orderNumber || 'SO/NPA/26-27/190');
@@ -33,8 +39,8 @@ export default function SalesReturnsPage() {
     setNewOpen(false);
   };
 
-  return (
-    <AppShell>
+  const listView = (
+    <>
       <PageHeader
         title="Sales Returns"
         subtitle="Return Merchandise Authorizations (RMA) & site material returns"
@@ -59,9 +65,13 @@ export default function SalesReturnsPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {salesReturns.map((sr) => (
-                <tr key={sr.id} className="hover:bg-slate-50">
+                <tr
+                  key={sr.id}
+                  onClick={() => setSelectedId(sr.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
                   <td className="px-4 py-3 text-slate-600">{sr.date}</td>
-                  <td className="px-4 py-3 font-semibold text-blue-600">{sr.rmaNumber}</td>
+                  <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{sr.rmaNumber}</td>
                   <td className="px-4 py-3 font-mono text-xs">{sr.salesOrderNumber}</td>
                   <td className="px-4 py-3 font-medium text-slate-800">{sr.customerName}</td>
                   <td className="px-4 py-3 text-xs text-slate-600">{sr.reason}</td>
@@ -78,6 +88,62 @@ export default function SalesReturnsPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(sr) => setSelectedId(sr.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={salesReturns}
+        getId={(sr) => sr.id}
+        listTitle="Sales Returns"
+        onNewClick={() => setNewOpen(true)}
+        mapItem={(sr) => ({
+          id: sr.id,
+          title: sr.rmaNumber,
+          rightPrimary: formatINR(sr.amount),
+          statusText: sr.status.toUpperCase(),
+          statusTone: sr.status === 'Approved' ? 'indigo' : sr.status === 'Closed' ? 'emerald' : 'amber',
+          rightSecondary: sr.date,
+          subtitle: sr.customerName,
+        })}
+        detailTitle={(sr) => sr.rmaNumber}
+        detailBadge={(sr) => <StatusBadge status={sr.status} />}
+        renderDetail={(sr) => (
+          <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div>
+                <span className="text-slate-400 block">RMA #</span>
+                <strong className="text-slate-900">{sr.rmaNumber}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Sales Order #</span>
+                <strong className="font-mono text-slate-900">{sr.salesOrderNumber}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Return Amount</span>
+                <strong className="text-slate-900">{formatINR(sr.amount)}</strong>
+              </div>
+              <div className="col-span-2">
+                <span className="text-slate-400 block">Customer</span>
+                <strong className="text-slate-900">{sr.customerName}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Refund Status</span>
+                <StatusBadge status={sr.refundStatus === 'Pending' ? 'Open' : 'Paid'} />
+              </div>
+            </div>
+            <div className="pt-3 border-t border-slate-100">
+              <span className="text-slate-400 block mb-1">Return Reason</span>
+              <p className="text-slate-700">{sr.reason}</p>
+            </div>
+          </div>
+        )}
+      />
 
       {newOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">

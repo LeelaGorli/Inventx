@@ -46,6 +46,17 @@ export const DEMO_USERS: DemoUser[] = [
     badgeColor: '#0ea5e9',
   },
   {
+    id: 'user-sales-1',
+    name: 'Vikram Mehta',
+    email: 'sales@nexsys.in',
+    password: 'Sales@123',
+    role: 'sales_team',
+    title: 'Sales & Estimation Manager',
+    organization: 'NEXSYS PROCESS SYSTEMS',
+    avatarInitials: 'VM',
+    badgeColor: '#f59e0b',
+  },
+  {
     id: 'user-cust-1',
     name: 'Anand Deshmukh',
     email: 'customer@honoursynthesis.in',
@@ -586,6 +597,62 @@ export const INITIAL_ITEMS: CatalogItem[] = [
 
 export const INITIAL_EXTRA_WORK_REQUESTS: ExtraWorkRequest[] = [
   {
+    id: 'ew-104',
+    requestNumber: 'EWR-2026-004',
+    projectId: 'proj-2',
+    projectName: 'NXP26099_IIL_UF',
+    customerId: 'cust-2',
+    customerName: 'INDIAN IMMUNOLOGICALS LIMITED',
+    requestedById: 'user-field-1',
+    requestedByName: 'Rajesh Kumar',
+    requestedAt: '2026-12-15T10:10:00',
+    siteLocation: 'Bioprocess Block B, Gachibowli',
+    reason:
+      'Plant team requested 1 Mass Coriolis Flow Meter and 25m shielded instrumentation cable for the new ultrafiltration skid line.',
+    workType: 'New Delivery',
+    items: [
+      {
+        id: 'ewi-6',
+        itemId: 'item-5',
+        name: 'Mass Coriolis Flow Meter DN25',
+        description: 'Additional flow measurement on UF permeate return line',
+        hsnSac: '90261010',
+        quantity: 1,
+        unit: 'Nos',
+        rate: 0,
+        gstPercent: 18,
+        workType: 'New Delivery',
+      },
+      {
+        id: 'ewi-7',
+        itemId: 'item-3',
+        name: 'Armoured Shielded Instrumentation Cable (2P x 1.5 sqmm)',
+        description: 'Cable run from UF skid junction box to control room',
+        hsnSac: '85444999',
+        quantity: 25,
+        unit: 'Mtrs',
+        rate: 0,
+        gstPercent: 18,
+        workType: 'New Delivery',
+      },
+    ],
+    subtotal: 0,
+    gstAmount: 0,
+    totalAmount: 0,
+    status: 'pending_sales',
+    attachments: ['IIL_UF_Skid_Field_Note.pdf'],
+    timeline: [
+      {
+        id: 'tl-0',
+        timestamp: '2026-12-15T10:10:00',
+        actorName: 'Rajesh Kumar',
+        actorRole: 'field_engineer',
+        action: 'Submitted Extra Work Request EWR-2026-004',
+        note: 'Added 2 extra item(s) on site. Routed to Sales Team for commercial pricing.',
+      },
+    ],
+  },
+  {
     id: 'ew-101',
     requestNumber: 'EWR-2026-001',
     projectId: 'proj-1',
@@ -641,6 +708,9 @@ export const INITIAL_EXTRA_WORK_REQUESTS: ExtraWorkRequest[] = [
     gstAmount: 8824.5,
     totalAmount: 57849.5,
     status: 'pending_customer',
+    salesPricedAt: '2026-12-14T12:15:00',
+    salesPricedBy: 'Vikram Mehta',
+    salesNotes: 'Applied contracted unit rates and 18% GST.',
     attachments: ['Reactor_R104_Bypass_Sketch.pdf', 'Site_Bay3_Photo.jpg'],
     timeline: [
       {
@@ -650,6 +720,14 @@ export const INITIAL_EXTRA_WORK_REQUESTS: ExtraWorkRequest[] = [
         actorRole: 'field_engineer',
         action: 'Submitted Extra Work Request EWR-2026-001',
         note: 'Added 3 extra work & delivery items as requested at Reactor R-104.',
+      },
+      {
+        id: 'tl-1b',
+        timestamp: '2026-12-14T12:15:00',
+        actorName: 'Vikram Mehta',
+        actorRole: 'sales_team',
+        action: 'Sales Team Added Pricing & Sent to Customer',
+        note: 'Priced 3 item(s) totaling ₹57,849.50 and forwarded to HONOUR SYNTHESIS.',
       },
     ],
   },
@@ -1424,6 +1502,18 @@ export const INITIAL_DOCUMENTS: DocumentFile[] = [
 ];
 
 export const INITIAL_NOTIFICATIONS: AppNotification[] = [
+  {
+    id: 'notif-0',
+    title: 'New Extra Work Request Pending Sales Pricing',
+    message:
+      'Field Engineer Rajesh Kumar added 2 extra item(s) on NXP26099_IIL_UF (EWR-2026-004). Add unit rates to send to customer.',
+    targetRoles: ['sales_team'],
+    type: 'extra_work_submitted',
+    linkPath: '/time-tracking/extra-work',
+    relatedId: 'ew-104',
+    createdAt: '2026-12-15T10:10:00',
+    readByRoles: [],
+  },
   {
     id: 'notif-1',
     title: 'Extra Work Request Pending Your Approval',

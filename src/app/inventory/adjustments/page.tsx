@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BarChart2, FileText, Plus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import { MasterDetailShell, ZohoDocumentSheet } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 import { formatDate } from '@/lib/format';
 
@@ -11,15 +12,24 @@ export default function InventoryAdjustmentsFullPage() {
   const { adjustments } = useAppStore();
   const [typeFilter, setTypeFilter] = useState('All');
   const [periodFilter, setPeriodFilter] = useState('All');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const filtered = adjustments.filter((a) => {
-    if (typeFilter !== 'All' && a.type !== typeFilter) return false;
-    return true;
-  });
+  const filtered = useMemo(
+    () =>
+      adjustments.filter((a) => {
+        if (typeFilter !== 'All' && a.type !== typeFilter) return false;
+        return true;
+      }),
+    [adjustments, typeFilter]
+  );
 
-  return (
-    <AppShell>
-      {/* Top Bar matching Screenshot 10 */}
+  const selected = useMemo(
+    () => adjustments.find((a) => a.id === selectedId) || null,
+    [adjustments, selectedId]
+  );
+
+  const listView = (
+    <>
       <div className="bg-white border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[17px] font-semibold text-slate-900">Inventory Adjustments</h1>
         <div className="flex items-center gap-3">
@@ -38,7 +48,6 @@ export default function InventoryAdjustmentsFullPage() {
         </div>
       </div>
 
-      {/* Filter Strip */}
       <div className="bg-white border-b border-slate-200 px-5 py-2.5 flex flex-wrap items-center gap-3 text-xs">
         <span className="text-slate-500 font-medium">Filter By :</span>
         <select
@@ -83,8 +92,12 @@ export default function InventoryAdjustmentsFullPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.map((row) => (
-                <tr key={row.id} className="hover:bg-slate-50">
-                  <td className="py-3.5 pl-4 pr-2">
+                <tr
+                  key={row.id}
+                  onClick={() => setSelectedId(row.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
+                  <td className="py-3.5 pl-4 pr-2" onClick={(e) => e.stopPropagation()}>
                     <input type="checkbox" className="rounded border-slate-300" />
                   </td>
                   <td className="py-3.5 px-3 text-slate-700 whitespace-nowrap">{formatDate(row.date)}</td>
@@ -95,7 +108,9 @@ export default function InventoryAdjustmentsFullPage() {
                   <td className="py-3.5 px-3">
                     <span className="text-[11px] font-semibold text-blue-600">{row.status}</span>
                   </td>
-                  <td className="py-3.5 px-3 font-medium text-blue-600">{row.referenceNumber}</td>
+                  <td className="py-3.5 px-3 font-medium text-blue-600 hover:underline">
+                    {row.referenceNumber}
+                  </td>
                   <td className="py-3.5 px-3 text-slate-700">{row.type}</td>
                   <td className="py-3.5 px-3 text-slate-700">{row.createdBy}</td>
                   <td className="py-3.5 px-3 text-slate-600 whitespace-nowrap">{row.createdTime}</td>
@@ -108,6 +123,104 @@ export default function InventoryAdjustmentsFullPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(a) => setSelectedId(a.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={filtered}
+        getId={(a) => a.id}
+        listTitle="Inventory Adjustments"
+        filterOptions={['All', 'Quantity', 'Value']}
+        selectedFilter={typeFilter}
+        onFilterChange={setTypeFilter}
+        newHref="/inventory/adjustments/new"
+        supportsPdfToggle
+        defaultPdfView
+        mapItem={(a) => ({
+          id: a.id,
+          title: a.referenceNumber,
+          rightPrimary: `${a.itemsCount} items`,
+          statusText: a.status,
+          statusTone: a.status === 'ADJUSTED' ? 'sky' : 'slate',
+          rightSecondary: formatDate(a.date),
+          subtitle: `${a.reason} · ${a.warehouseName}`,
+        })}
+        detailTitle={(a) => `Adjustment · ${a.referenceNumber}`}
+        detailSubMeta={(a) => (
+          <div className="flex flex-wrap gap-4">
+            <span>
+              Created by: <strong className="text-slate-800">{a.createdBy}</strong>
+            </span>
+            <span>Warehouse: <strong className="text-slate-800">{a.warehouseName}</strong></span>
+            <span className="text-slate-400">{a.createdTime}</span>
+          </div>
+        )}
+        renderDetail={(a, isPdf) =>
+          isPdf ? (
+            <ZohoDocumentSheet
+              ribbonLabel={a.status}
+              ribbonTone="sky"
+              documentTitle="INVENTORY ADJUSTMENT"
+              documentNumber={`Ref# ${a.referenceNumber}`}
+              metaRows={[
+                { label: 'Date', value: formatDate(a.date) },
+                { label: 'Mode', value: a.mode },
+                { label: 'Reason', value: a.reason },
+                { label: 'Created By', value: a.createdBy },
+              ]}
+              leftBlockTitle="Warehouse"
+              leftBlockLines={[a.warehouseName, 'Hyderabad Logistics Hub']}
+            >
+              <div className="border border-slate-200 rounded p-4 text-xs space-y-2 bg-slate-50">
+                <p>
+                  <strong>Adjustment Type:</strong> {a.type}
+                </p>
+                <p>
+                  <strong>Items Adjusted:</strong> {a.itemsCount} SKU line(s)
+                </p>
+                <p>
+                  <strong>Description:</strong> {a.description || a.reason}
+                </p>
+              </div>
+            </ZohoDocumentSheet>
+          ) : (
+            <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div>
+                  <span className="text-slate-400 block">Reference #</span>
+                  <strong className="text-slate-900">{a.referenceNumber}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Mode</span>
+                  <strong className="text-slate-900">{a.mode}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Items Adjusted</span>
+                  <strong className="text-[#18b277]">{a.itemsCount}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Reason</span>
+                  <strong className="text-slate-800">{a.reason}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Warehouse</span>
+                  <strong className="text-slate-800">{a.warehouseName}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Last Modified</span>
+                  <strong className="text-slate-800">{a.lastModifiedTime}</strong>
+                </div>
+              </div>
+            </div>
+          )
+        }
+      />
     </AppShell>
   );
 }

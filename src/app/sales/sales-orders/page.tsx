@@ -1,26 +1,37 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { MoreHorizontal, Plus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import { MasterDetailShell, ZohoDocumentSheet } from '@/components/ui/MasterDetailShell';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAppStore } from '@/context/AppStoreContext';
 import { formatDate, formatINR } from '@/lib/format';
 
 export default function SalesOrdersPage() {
   const { salesOrders } = useAppStore();
   const [filter, setFilter] = useState('All Sales Orders');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const filtered = salesOrders.filter((so) => {
-    if (filter === 'Pending Approval' && so.status !== 'PENDING APPROVAL') return false;
-    if (filter === 'Approved' && so.status !== 'APPROVED') return false;
-    if (filter === 'Draft' && so.status !== 'DRAFT') return false;
-    return true;
-  });
+  const filtered = useMemo(
+    () =>
+      salesOrders.filter((so) => {
+        if (filter === 'Pending Approval' && so.status !== 'PENDING APPROVAL') return false;
+        if (filter === 'Approved' && so.status !== 'APPROVED') return false;
+        if (filter === 'Draft' && so.status !== 'DRAFT') return false;
+        return true;
+      }),
+    [filter, salesOrders]
+  );
 
-  return (
-    <AppShell>
-      {/* Top Bar matching Screenshot 11 */}
+  const selected = useMemo(
+    () => salesOrders.find((so) => so.id === selectedId) || null,
+    [salesOrders, selectedId]
+  );
+
+  const listView = (
+    <>
       <div className="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between gap-3">
         <select
           value={filter}
@@ -78,12 +89,16 @@ export default function SalesOrdersPage() {
                     ? 'text-sky-600'
                     : 'text-slate-500';
                 return (
-                  <tr key={so.id} className="hover:bg-slate-50">
-                    <td className="py-3.5 pl-4 pr-2">
+                  <tr
+                    key={so.id}
+                    onClick={() => setSelectedId(so.id)}
+                    className="hover:bg-slate-50 cursor-pointer"
+                  >
+                    <td className="py-3.5 pl-4 pr-2" onClick={(e) => e.stopPropagation()}>
                       <input type="checkbox" className="rounded border-slate-300" />
                     </td>
                     <td className="py-3.5 px-3 text-slate-600 whitespace-nowrap">{formatDate(so.date)}</td>
-                    <td className="py-3.5 px-3 font-medium text-blue-600">{so.orderNumber}</td>
+                    <td className="py-3.5 px-3 font-medium text-blue-600 hover:underline">{so.orderNumber}</td>
                     <td className="py-3.5 px-3 text-slate-600 font-mono text-xs">
                       {so.referenceNumber || ''}
                     </td>
@@ -115,6 +130,101 @@ export default function SalesOrdersPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(so) => setSelectedId(so.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={filtered}
+        getId={(so) => so.id}
+        listTitle="All Sales Orders"
+        filterOptions={['All Sales Orders', 'Pending Approval', 'Approved', 'Draft']}
+        selectedFilter={filter}
+        onFilterChange={setFilter}
+        newHref="/sales/sales-orders/new"
+        supportsPdfToggle
+        defaultPdfView
+        mapItem={(so) => ({
+          id: so.id,
+          title: so.orderNumber,
+          rightPrimary: formatINR(so.total),
+          statusText: so.status,
+          statusTone:
+            so.status === 'APPROVED' || so.status === 'Confirmed' || so.status === 'Invoiced'
+              ? 'emerald'
+              : so.status === 'PENDING APPROVAL'
+              ? 'amber'
+              : 'slate',
+          rightSecondary: formatDate(so.date),
+          subtitle: so.customerName,
+        })}
+        detailTitle={(so) => so.orderNumber}
+        detailBadge={(so) => <StatusBadge status={so.status === 'APPROVED' ? 'Approved' : so.status} />}
+        detailActions={() => (
+          <Link
+            href="/inventory/packages/new"
+            className="px-3 py-1.5 rounded bg-[#18b277] text-white font-semibold hover:bg-[#139b66]"
+          >
+            Create Package
+          </Link>
+        )}
+        renderDetail={(so, isPdf) =>
+          isPdf ? (
+            <ZohoDocumentSheet
+              ribbonLabel={so.status}
+              ribbonTone={so.status === 'APPROVED' || so.status === 'Confirmed' ? 'emerald' : 'amber'}
+              documentTitle="SALES ORDER"
+              documentNumber={`SalesOrder# ${so.orderNumber}`}
+              metaRows={[
+                { label: 'Order Date', value: formatDate(so.date) },
+                { label: 'Shipment Date', value: formatDate(so.shipmentDate) },
+                { label: 'Reference#', value: so.referenceNumber || '—' },
+              ]}
+              leftBlockTitle="Customer"
+              leftBlockLines={[so.customerName]}
+            >
+              <div className="border border-slate-200 rounded p-4 text-xs bg-slate-50 flex justify-between items-center">
+                <span>Sales Order Total Value (Incl. GST)</span>
+                <strong className="text-base text-slate-900">{formatINR(so.total)}</strong>
+              </div>
+            </ZohoDocumentSheet>
+          ) : (
+            <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div>
+                  <span className="text-slate-400 block">Sales Order #</span>
+                  <strong className="text-slate-900">{so.orderNumber}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Customer</span>
+                  <strong className="text-slate-900">{so.customerName}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Order Total</span>
+                  <strong className="text-[#18b277]">{formatINR(so.total)}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Order Date</span>
+                  <strong className="text-slate-800">{formatDate(so.date)}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Expected Shipment</span>
+                  <strong className="text-slate-800">{formatDate(so.shipmentDate)}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Reference #</span>
+                  <strong className="font-mono text-slate-800">{so.referenceNumber || '—'}</strong>
+                </div>
+              </div>
+            </div>
+          )
+        }
+      />
     </AppShell>
   );
 }

@@ -1,49 +1,62 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { CheckCircle2, FileCheck2, ShieldCheck } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 import { formatINR } from '@/lib/format';
 
 export default function CompliancePage() {
   const { invoices, bills, pushToast } = useAppStore();
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const outputGst = invoices.reduce((s, i) => s + i.cgst + i.sgst + i.igst, 0);
   const inputItc = bills.reduce((s, b) => s + Math.round(b.amount * 0.1525), 0);
   const netPayable = Math.max(0, outputGst - inputItc);
 
-  const returns = [
-    {
-      name: 'GSTR-1 (Outward Supplies)',
-      period: 'Dec 2026',
-      dueDate: '11 Jan 2027',
-      taxableValue: invoices.reduce((s, i) => s + i.subtotal, 0),
-      taxAmount: outputGst,
-      status: 'Open',
-    },
-    {
-      name: 'GSTR-3B (Monthly Summary Return)',
-      period: 'Dec 2026',
-      dueDate: '20 Jan 2027',
-      taxableValue: invoices.reduce((s, i) => s + i.subtotal, 0),
-      taxAmount: netPayable,
-      status: 'Open',
-    },
-    {
-      name: 'GSTR-1 (Outward Supplies)',
-      period: 'Nov 2026',
-      dueDate: '11 Dec 2026',
-      taxableValue: 845728.81,
-      taxAmount: 152231.18,
-      status: 'Paid',
-    },
-  ];
+  const returns = useMemo(
+    () => [
+      {
+        id: 'ret-1',
+        name: 'GSTR-1 (Outward Supplies)',
+        period: 'Dec 2026',
+        dueDate: '11 Jan 2027',
+        taxableValue: invoices.reduce((s, i) => s + i.subtotal, 0),
+        taxAmount: outputGst,
+        status: 'Open',
+      },
+      {
+        id: 'ret-2',
+        name: 'GSTR-3B (Monthly Summary Return)',
+        period: 'Dec 2026',
+        dueDate: '20 Jan 2027',
+        taxableValue: invoices.reduce((s, i) => s + i.subtotal, 0),
+        taxAmount: netPayable,
+        status: 'Open',
+      },
+      {
+        id: 'ret-3',
+        name: 'GSTR-1 (Outward Supplies)',
+        period: 'Nov 2026',
+        dueDate: '11 Dec 2026',
+        taxableValue: 845728.81,
+        taxAmount: 152231.18,
+        status: 'Paid',
+      },
+    ],
+    [invoices, netPayable, outputGst]
+  );
 
-  return (
-    <AppShell>
+  const selected = useMemo(
+    () => returns.find((r) => r.id === selectedKey) || null,
+    [returns, selectedKey]
+  );
+
+  const listView = (
+    <>
       <PageHeader
         title="Filing & Compliance"
         subtitle="India GST (GSTR-1, GSTR-3B), E-Invoicing IRN & TDS Summary for NEXSYS PROCESS SYSTEMS"
@@ -103,9 +116,13 @@ export default function CompliancePage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {returns.map((r, i) => (
-                <tr key={i} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-semibold text-blue-600">{r.name}</td>
+              {returns.map((r) => (
+                <tr
+                  key={r.id}
+                  onClick={() => setSelectedKey(r.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
+                  <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{r.name}</td>
                   <td className="px-4 py-3 text-slate-700">{r.period}</td>
                   <td className="px-4 py-3 text-slate-600">{r.dueDate}</td>
                   <td className="px-4 py-3 text-right">{formatINR(r.taxableValue)}</td>
@@ -125,6 +142,53 @@ export default function CompliancePage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(r) => setSelectedKey(r.id)}
+        onCloseDetail={() => setSelectedKey(null)}
+        items={returns}
+        getId={(r) => r.id}
+        listTitle="GST Returns"
+        mapItem={(r) => ({
+          id: r.id,
+          title: r.name,
+          rightPrimary: formatINR(r.taxAmount),
+          statusText: r.status === 'Paid' ? 'FILED' : 'OPEN',
+          statusTone: r.status === 'Paid' ? 'emerald' : 'amber',
+          rightSecondary: r.period,
+          subtitle: `Due: ${r.dueDate}`,
+        })}
+        detailTitle={(r) => `${r.name} (${r.period})`}
+        detailBadge={(r) => <StatusBadge status={r.status === 'Paid' ? 'Completed' : 'Open'} />}
+        renderDetail={(r) => (
+          <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div>
+                <span className="text-slate-400 block">Tax Period</span>
+                <strong className="text-slate-900">{r.period}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Due Date</span>
+                <strong className="text-slate-900">{r.dueDate}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Taxable Value</span>
+                <strong className="text-slate-900">{formatINR(r.taxableValue)}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Tax Liability</span>
+                <strong className="text-[#18b277]">{formatINR(r.taxAmount)}</strong>
+              </div>
+            </div>
+          </div>
+        )}
+      />
     </AppShell>
   );
 }

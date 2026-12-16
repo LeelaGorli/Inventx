@@ -1,14 +1,17 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { MoreHorizontal, Play, Plus, RefreshCw } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { formatINR } from '@/lib/format';
 
 export default function RecurringInvoicesPage() {
-  const profiles = [
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const profiles = useMemo(
+    () => [
     {
       id: 'ri-1',
       profileName: 'AMC — Annual SCADA & Calibration Retainer',
@@ -27,10 +30,14 @@ export default function RecurringInvoicesPage() {
       status: 'Active',
       amount: 29500,
     },
-  ];
+  ],
+    []
+  );
 
-  return (
-    <AppShell>
+  const selected = useMemo(() => profiles.find((p) => p.id === selectedId) || null, [profiles, selectedId]);
+
+  const listView = (
+    <>
       <div className="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between gap-3">
         <h1 className="text-[17px] font-semibold text-slate-900">All Recurring Invoices</h1>
         <div className="flex items-center gap-2">
@@ -110,9 +117,13 @@ export default function RecurringInvoicesPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {profiles.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50">
+                <tr
+                  key={p.id}
+                  onClick={() => setSelectedId(p.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
                   <td className="px-4 py-3 font-medium text-slate-800">{p.customerName}</td>
-                  <td className="px-4 py-3 font-semibold text-blue-600">{p.profileName}</td>
+                  <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{p.profileName}</td>
                   <td className="px-4 py-3 text-slate-600">{p.frequency}</td>
                   <td className="px-4 py-3 text-slate-600">{p.nextDate}</td>
                   <td className="px-4 py-3">
@@ -125,6 +136,54 @@ export default function RecurringInvoicesPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(p) => setSelectedId(p.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={profiles}
+        getId={(p) => p.id}
+        listTitle="All Recurring Invoices"
+        newHref="/sales/recurring-invoices/new"
+        mapItem={(p) => ({
+          id: p.id,
+          title: p.profileName,
+          rightPrimary: formatINR(p.amount),
+          statusText: p.status.toUpperCase(),
+          statusTone: 'emerald',
+          rightSecondary: p.frequency,
+          subtitle: p.customerName,
+        })}
+        detailTitle={(p) => p.profileName}
+        detailBadge={(p) => <StatusBadge status={p.status} />}
+        renderDetail={(p) => (
+          <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div>
+                <span className="text-slate-400 block">Customer</span>
+                <strong className="text-slate-900">{p.customerName}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Frequency</span>
+                <strong className="text-slate-900">{p.frequency}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Next Invoice</span>
+                <strong className="text-slate-900">{p.nextDate}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Recurring Amount</span>
+                <strong className="text-[#18b277]">{formatINR(p.amount)}</strong>
+              </div>
+            </div>
+          </div>
+        )}
+      />
     </AppShell>
   );
 }

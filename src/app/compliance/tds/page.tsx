@@ -1,13 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { formatINR } from '@/lib/format';
 
 export default function TdsSummaryPage() {
-  const tdsRows = [
+  const [selectedSection, setSelectedSection] = useState<string | null>(null);
+  const tdsRows = useMemo(
+    () => [
     {
       section: '194C — Payments to Contractors',
       deductee: 'S2 Field Fabrication Subcontractors',
@@ -26,10 +29,17 @@ export default function TdsSummaryPage() {
       tdsDeducted: 8500,
       status: 'Open',
     },
-  ];
+  ],
+    []
+  );
 
-  return (
-    <AppShell>
+  const selected = useMemo(
+    () => tdsRows.find((r) => r.section === selectedSection) || null,
+    [selectedSection, tdsRows]
+  );
+
+  const listView = (
+    <>
       <PageHeader title="TDS Summary" subtitle="Tax Deducted at Source (Form 26Q / Section 194C & 194J)" />
       <div className="p-5">
         <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-2xs">
@@ -46,9 +56,13 @@ export default function TdsSummaryPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {tdsRows.map((row, idx) => (
-                <tr key={idx} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-semibold text-blue-600">{row.section}</td>
+              {tdsRows.map((row) => (
+                <tr
+                  key={row.section}
+                  onClick={() => setSelectedSection(row.section)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
+                  <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{row.section}</td>
                   <td className="px-4 py-3 text-slate-800">{row.deductee}</td>
                   <td className="px-4 py-3 font-mono text-xs">{row.pan}</td>
                   <td className="px-4 py-3 text-right">{formatINR(row.grossAmount)}</td>
@@ -63,6 +77,57 @@ export default function TdsSummaryPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(r) => setSelectedSection(r.section)}
+        onCloseDetail={() => setSelectedSection(null)}
+        items={tdsRows}
+        getId={(r) => r.section}
+        listTitle="TDS Summary"
+        mapItem={(r) => ({
+          id: r.section,
+          title: r.section,
+          rightPrimary: formatINR(r.tdsDeducted),
+          statusText: r.status.toUpperCase(),
+          statusTone: r.status === 'Paid' ? 'emerald' : 'amber',
+          rightSecondary: r.rate,
+          subtitle: r.deductee,
+        })}
+        detailTitle={(r) => r.section}
+        detailBadge={(r) => <StatusBadge status={r.status} />}
+        renderDetail={(r) => (
+          <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div>
+                <span className="text-slate-400 block">Deductee</span>
+                <strong className="text-slate-900">{r.deductee}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">PAN</span>
+                <strong className="font-mono text-slate-900">{r.pan}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Gross Amount</span>
+                <strong className="text-slate-900">{formatINR(r.grossAmount)}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">TDS Rate</span>
+                <strong className="text-slate-900">{r.rate}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">TDS Deducted</span>
+                <strong className="text-[#18b277]">{formatINR(r.tdsDeducted)}</strong>
+              </div>
+            </div>
+          </div>
+        )}
+      />
     </AppShell>
   );
 }

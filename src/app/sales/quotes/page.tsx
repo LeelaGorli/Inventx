@@ -1,26 +1,36 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { MoreHorizontal, Plus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell, ZohoDocumentSheet } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 import { formatDate, formatINR } from '@/lib/format';
 
 export default function QuotesPage() {
   const { quotes, convertQuoteToInvoice, currentUser } = useAppStore();
   const [filter, setFilter] = useState('All Quotes');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const filtered = quotes.filter((q) => {
-    if (filter === 'Accepted' && q.status !== 'Accepted') return false;
-    if (filter === 'Draft' && q.status !== 'Draft') return false;
-    return true;
-  });
+  const filtered = useMemo(
+    () =>
+      quotes.filter((q) => {
+        if (filter === 'Accepted' && q.status !== 'Accepted') return false;
+        if (filter === 'Draft' && q.status !== 'Draft') return false;
+        return true;
+      }),
+    [filter, quotes]
+  );
 
-  return (
-    <AppShell>
-      {/* Top Bar matching Screenshot 9 */}
+  const selected = useMemo(
+    () => quotes.find((q) => q.id === selectedId) || null,
+    [quotes, selectedId]
+  );
+
+  const listView = (
+    <>
       <div className="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between gap-3">
         <select
           value={filter}
@@ -69,12 +79,16 @@ export default function QuotesPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.map((q) => (
-                <tr key={q.id} className="hover:bg-slate-50">
-                  <td className="py-3.5 pl-4 pr-2">
+                <tr
+                  key={q.id}
+                  onClick={() => setSelectedId(q.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
+                  <td className="py-3.5 pl-4 pr-2" onClick={(e) => e.stopPropagation()}>
                     <input type="checkbox" className="rounded border-slate-300" />
                   </td>
                   <td className="py-3.5 px-3 text-slate-600">{formatDate(q.date)}</td>
-                  <td className="py-3.5 px-3 font-medium text-blue-600">{q.quoteNumber}</td>
+                  <td className="py-3.5 px-3 font-medium text-blue-600 hover:underline">{q.quoteNumber}</td>
                   <td className="py-3.5 px-3 text-slate-600">{q.reference}</td>
                   <td className="py-3.5 px-3 font-medium text-slate-800">{q.customerName}</td>
                   <td className="py-3.5 px-3">
@@ -83,7 +97,7 @@ export default function QuotesPage() {
                   <td className="py-3.5 px-3 text-right font-semibold text-slate-900">
                     {formatINR(q.total)}
                   </td>
-                  <td className="py-3.5 px-4 text-right">
+                  <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                     {q.status !== 'Invoiced' && currentUser?.role === 'finance' && (
                       <button
                         type="button"
@@ -100,6 +114,134 @@ export default function QuotesPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(q) => setSelectedId(q.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={filtered}
+        getId={(q) => q.id}
+        listTitle="All Quotes"
+        filterOptions={['All Quotes', 'Accepted', 'Draft']}
+        selectedFilter={filter}
+        onFilterChange={setFilter}
+        newHref={currentUser?.role !== 'customer' ? '/sales/quotes/new' : undefined}
+        supportsPdfToggle
+        defaultPdfView
+        mapItem={(q) => ({
+          id: q.id,
+          title: q.quoteNumber,
+          rightPrimary: formatINR(q.total),
+          statusText: q.status.toUpperCase(),
+          statusTone:
+            q.status === 'Accepted' || q.status === 'Invoiced'
+              ? 'emerald'
+              : q.status === 'Declined'
+              ? 'rose'
+              : 'amber',
+          rightSecondary: formatDate(q.date),
+          subtitle: q.customerName,
+        })}
+        detailTitle={(q) => q.quoteNumber}
+        detailBadge={(q) => <StatusBadge status={q.status} />}
+        detailActions={(q) =>
+          q.status !== 'Invoiced' && currentUser?.role === 'finance' ? (
+            <button
+              type="button"
+              onClick={() => convertQuoteToInvoice(q.id)}
+              className="px-3 py-1.5 rounded bg-[#18b277] text-white font-semibold hover:bg-[#139b66] cursor-pointer"
+            >
+              Convert to Invoice
+            </button>
+          ) : null
+        }
+        renderDetail={(q, isPdf) =>
+          isPdf ? (
+            <ZohoDocumentSheet
+              ribbonLabel={q.status}
+              ribbonTone={q.status === 'Accepted' || q.status === 'Invoiced' ? 'emerald' : 'amber'}
+              documentTitle="QUOTE"
+              documentNumber={`Quote# ${q.quoteNumber}`}
+              metaRows={[
+                { label: 'Quote Date', value: formatDate(q.date) },
+                { label: 'Expiry Date', value: formatDate(q.expiryDate) },
+                { label: 'Reference#', value: q.reference || '—' },
+              ]}
+              leftBlockTitle="Quote To"
+              leftBlockLines={[q.customerName]}
+            >
+              <div className="border border-slate-200 rounded overflow-hidden">
+                <table className="w-full text-xs">
+                  <thead className="bg-[#1e233a] text-white text-[11px]">
+                    <tr>
+                      <th className="text-left px-3 py-2">#</th>
+                      <th className="text-left px-3 py-2">Item &amp; Description</th>
+                      <th className="text-right px-3 py-2">Qty</th>
+                      <th className="text-right px-3 py-2">Rate</th>
+                      <th className="text-right px-3 py-2">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {q.items.length > 0 ? (
+                      q.items.map((it, idx) => (
+                        <tr key={it.id}>
+                          <td className="px-3 py-2.5 text-slate-500">{idx + 1}</td>
+                          <td className="px-3 py-2.5">
+                            <p className="font-semibold text-slate-800">{it.name}</p>
+                            <p className="text-[11px] text-slate-500">{it.description}</p>
+                          </td>
+                          <td className="px-3 py-2.5 text-right">
+                            {it.quantity} {it.unit}
+                          </td>
+                          <td className="px-3 py-2.5 text-right">{formatINR(it.rate)}</td>
+                          <td className="px-3 py-2.5 text-right font-semibold">{formatINR(it.amount)}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td className="px-3 py-3 text-slate-500">1</td>
+                        <td className="px-3 py-3 font-medium text-slate-800">{q.reference || 'Quoted Scope'}</td>
+                        <td className="px-3 py-3 text-right">1 Lot</td>
+                        <td className="px-3 py-3 text-right">{formatINR(q.total)}</td>
+                        <td className="px-3 py-3 text-right font-semibold">{formatINR(q.total)}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex justify-end mt-4 text-sm font-bold text-slate-900">
+                Total: {formatINR(q.total)}
+              </div>
+            </ZohoDocumentSheet>
+          ) : (
+            <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div>
+                  <span className="text-slate-400 block">Quote #</span>
+                  <strong className="text-slate-900">{q.quoteNumber}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Customer</span>
+                  <strong className="text-slate-900">{q.customerName}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Expiry Date</span>
+                  <strong className="text-slate-900">{formatDate(q.expiryDate)}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Total Amount</span>
+                  <strong className="text-[#18b277]">{formatINR(q.total)}</strong>
+                </div>
+              </div>
+            </div>
+          )
+        }
+      />
     </AppShell>
   );
 }

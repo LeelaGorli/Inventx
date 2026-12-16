@@ -1,17 +1,20 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { MoreHorizontal, Plus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 
 export default function MoveOrdersPage() {
   const { moveOrders } = useAppStore();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(() => moveOrders.find((m) => m.id === selectedId) || null, [moveOrders, selectedId]);
 
-  return (
-    <AppShell>
+  const listView = (
+    <>
       <div className="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between">
         <h1 className="text-[17px] font-semibold text-slate-900">All Move Orders</h1>
         <div className="flex items-center gap-2">
@@ -46,9 +49,13 @@ export default function MoveOrdersPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {moveOrders.map((mo) => (
-                  <tr key={mo.id} className="hover:bg-slate-50">
+                  <tr
+                    key={mo.id}
+                    onClick={() => setSelectedId(mo.id)}
+                    className="hover:bg-slate-50 cursor-pointer"
+                  >
                     <td className="px-4 py-3 text-slate-600">{mo.date}</td>
-                    <td className="px-4 py-3 font-semibold text-blue-600">{mo.moveOrderNumber}</td>
+                    <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{mo.moveOrderNumber}</td>
                     <td className="px-4 py-3 text-slate-800">{mo.warehouseName}</td>
                     <td className="px-4 py-3 text-slate-600">{mo.assignee}</td>
                     <td className="px-4 py-3 text-right font-semibold">{mo.quantity}</td>
@@ -78,6 +85,60 @@ export default function MoveOrdersPage() {
           </div>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(m) => setSelectedId(m.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={moveOrders}
+        getId={(m) => m.id}
+        listTitle="All Move Orders"
+        newHref="/inventory/move-orders/new"
+        mapItem={(m) => ({
+          id: m.id,
+          title: m.moveOrderNumber,
+          rightPrimary: `${m.quantity} Qty`,
+          statusText: m.status.toUpperCase(),
+          statusTone: m.status === 'Completed' ? 'emerald' : 'slate',
+          rightSecondary: m.date,
+          subtitle: `${m.warehouseName} · ${m.assignee}`,
+        })}
+        detailTitle={(m) => `Move Order · ${m.moveOrderNumber}`}
+        detailBadge={(m) => <StatusBadge status={m.status} />}
+        renderDetail={(m) => (
+          <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div>
+                <span className="text-slate-400 block">Warehouse</span>
+                <strong className="text-slate-900">{m.warehouseName}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Assignee</span>
+                <strong className="text-slate-900">{m.assignee}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Date</span>
+                <strong className="text-slate-900">{m.date}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Quantity</span>
+                <strong className="text-[#18b277]">{m.quantity}</strong>
+              </div>
+            </div>
+            {m.notes && (
+              <div className="pt-3 border-t border-slate-100">
+                <span className="text-slate-400 block mb-1">Notes</span>
+                <p className="text-slate-700">{m.notes}</p>
+              </div>
+            )}
+          </div>
+        )}
+      />
     </AppShell>
   );
 }

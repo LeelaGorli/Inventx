@@ -1,18 +1,21 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Layers, Plus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 
 export default function AssembliesPage() {
   const { assemblies } = useAppStore();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(() => assemblies.find((a) => a.id === selectedId) || null, [assemblies, selectedId]);
 
-  return (
-    <AppShell>
+  const listView = (
+    <>
       <PageHeader
         title="All Assemblies"
         extraButtons={
@@ -42,9 +45,13 @@ export default function AssembliesPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {assemblies.map((a) => (
-                  <tr key={a.id} className="hover:bg-slate-50">
+                  <tr
+                    key={a.id}
+                    onClick={() => setSelectedId(a.id)}
+                    className="hover:bg-slate-50 cursor-pointer"
+                  >
                     <td className="px-4 py-3 text-slate-600">{a.assembledDate}</td>
-                    <td className="px-4 py-3 font-semibold text-blue-600">{a.assemblyNumber}</td>
+                    <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{a.assemblyNumber}</td>
                     <td className="px-4 py-3 font-medium text-slate-800">{a.compositeItemName}</td>
                     <td className="px-4 py-3 text-slate-600">{a.warehouse}</td>
                     <td className="px-4 py-3 text-right font-semibold">{a.quantity}</td>
@@ -123,6 +130,66 @@ export default function AssembliesPage() {
           </div>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(a) => setSelectedId(a.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={assemblies}
+        getId={(a) => a.id}
+        listTitle="All Assemblies"
+        newHref="/inventory/assemblies/new"
+        mapItem={(a) => ({
+          id: a.id,
+          title: a.assemblyNumber,
+          rightPrimary: `${a.quantity} Qty`,
+          statusText: a.status.toUpperCase(),
+          statusTone: a.status === 'Assembled' ? 'emerald' : 'slate',
+          rightSecondary: a.assembledDate,
+          subtitle: a.compositeItemName,
+        })}
+        detailTitle={(a) => `Assembly · ${a.assemblyNumber}`}
+        detailBadge={(a) => <StatusBadge status={a.status === 'Assembled' ? 'Completed' : 'Draft'} />}
+        renderDetail={(a) => (
+          <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div>
+                <span className="text-slate-400 block">Composite Item</span>
+                <strong className="text-slate-900">{a.compositeItemName}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Warehouse</span>
+                <strong className="text-slate-900">{a.warehouse}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Quantity Assembled</span>
+                <strong className="text-[#18b277]">{a.quantity}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Assembled Date</span>
+                <strong className="text-slate-800">{a.assembledDate}</strong>
+              </div>
+              {a.projectName && (
+                <div>
+                  <span className="text-slate-400 block">Project</span>
+                  <strong className="text-blue-600">{a.projectName}</strong>
+                </div>
+              )}
+            </div>
+            {a.description && (
+              <div className="pt-3 border-t border-slate-100">
+                <span className="text-slate-400 block mb-1">Notes</span>
+                <p className="text-slate-700">{a.description}</p>
+              </div>
+            )}
+          </div>
+        )}
+      />
     </AppShell>
   );
 }

@@ -1,13 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { formatINR } from '@/lib/format';
 
 export default function RecurringExpensesPage() {
-  const rows = [
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const rows = useMemo(
+    () => [
     {
       id: 're-1',
       profileName: 'Calibration Gas Cylinder Monthly Refill',
@@ -28,10 +31,14 @@ export default function RecurringExpensesPage() {
       amount: 4200,
       status: 'Active',
     },
-  ];
+  ],
+    []
+  );
 
-  return (
-    <AppShell>
+  const selected = useMemo(() => rows.find((r) => r.id === selectedId) || null, [rows, selectedId]);
+
+  const listView = (
+    <>
       <PageHeader title="Recurring Expenses" subtitle="Automated monthly field & facility expense profiles" />
       <div className="p-5">
         <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-2xs">
@@ -49,8 +56,12 @@ export default function RecurringExpensesPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-semibold text-blue-600">{r.profileName}</td>
+                <tr
+                  key={r.id}
+                  onClick={() => setSelectedId(r.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
+                  <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{r.profileName}</td>
                   <td className="px-4 py-3 text-slate-700">{r.category}</td>
                   <td className="px-4 py-3 text-slate-700">{r.vendor}</td>
                   <td className="px-4 py-3 text-slate-600">{r.frequency}</td>
@@ -65,6 +76,57 @@ export default function RecurringExpensesPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(r) => setSelectedId(r.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={rows}
+        getId={(r) => r.id}
+        listTitle="Recurring Expenses"
+        mapItem={(r) => ({
+          id: r.id,
+          title: r.profileName,
+          rightPrimary: formatINR(r.amount),
+          statusText: r.status.toUpperCase(),
+          statusTone: 'emerald',
+          rightSecondary: r.frequency,
+          subtitle: r.vendor,
+        })}
+        detailTitle={(r) => r.profileName}
+        detailBadge={(r) => <StatusBadge status={r.status} />}
+        renderDetail={(r) => (
+          <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div>
+                <span className="text-slate-400 block">Vendor</span>
+                <strong className="text-slate-900">{r.vendor}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Category</span>
+                <strong className="text-slate-900">{r.category}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Amount</span>
+                <strong className="text-[#18b277]">{formatINR(r.amount)}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Frequency</span>
+                <strong className="text-slate-800">{r.frequency}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Next Expense</span>
+                <strong className="text-slate-800">{r.nextDate}</strong>
+              </div>
+            </div>
+          </div>
+        )}
+      />
     </AppShell>
   );
 }

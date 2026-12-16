@@ -1,24 +1,35 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { MoreHorizontal, Plus } from 'lucide-react';
+import { FileText, MoreHorizontal, Pencil, Plus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import { MasterDetailShell, ZohoDocumentSheet } from '@/components/ui/MasterDetailShell';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAppStore } from '@/context/AppStoreContext';
 
 export default function TransferOrdersPage() {
   const { transferOrders } = useAppStore();
   const [filter, setFilter] = useState('All Transfer Orders');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const filtered = transferOrders.filter((t) => {
-    if (filter === 'Transferred' && t.status !== 'Transferred') return false;
-    if (filter === 'Draft' && t.status !== 'Draft') return false;
-    return true;
-  });
+  const filtered = useMemo(
+    () =>
+      transferOrders.filter((t) => {
+        if (filter === 'Transferred' && t.status !== 'Transferred') return false;
+        if (filter === 'Draft' && t.status !== 'Draft') return false;
+        return true;
+      }),
+    [filter, transferOrders]
+  );
 
-  return (
-    <AppShell>
-      {/* Top Bar matching Screenshot 1 */}
+  const selected = useMemo(
+    () => transferOrders.find((t) => t.id === selectedId) || null,
+    [selectedId, transferOrders]
+  );
+
+  const listView = (
+    <>
       <div className="bg-white border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <select
           value={filter}
@@ -68,12 +79,18 @@ export default function TransferOrdersPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.map((t) => (
-                <tr key={t.id} className="hover:bg-slate-50">
-                  <td className="py-3.5 pl-4 pr-2">
+                <tr
+                  key={t.id}
+                  onClick={() => setSelectedId(t.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
+                  <td className="py-3.5 pl-4 pr-2" onClick={(e) => e.stopPropagation()}>
                     <input type="checkbox" className="rounded border-slate-300" />
                   </td>
                   <td className="py-3.5 px-3 text-slate-700">{t.date}</td>
-                  <td className="py-3.5 px-3 font-medium text-blue-600">{t.transferOrderNumber}</td>
+                  <td className="py-3.5 px-3 font-medium text-blue-600 hover:underline">
+                    {t.transferOrderNumber}
+                  </td>
                   <td className="py-3.5 px-3 text-slate-600">{t.reason}</td>
                   <td className="py-3.5 px-3">
                     <span className="text-[11px] font-medium text-emerald-600">{t.status}</span>
@@ -93,6 +110,141 @@ export default function TransferOrdersPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(t) => setSelectedId(t.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={filtered}
+        getId={(t) => t.id}
+        listTitle="All Transfer Orders"
+        filterOptions={['All Transfer Orders', 'Transferred', 'Draft']}
+        selectedFilter={filter}
+        onFilterChange={setFilter}
+        newHref="/inventory/transfer-orders/new"
+        supportsPdfToggle
+        defaultPdfView
+        mapItem={(t) => ({
+          id: t.id,
+          title: t.transferOrderNumber,
+          rightPrimary: t.quantity.toLocaleString('en-IN'),
+          statusText: t.status.toUpperCase(),
+          statusTone: t.status === 'Transferred' ? 'emerald' : t.status === 'In Transit' ? 'sky' : 'slate',
+          rightSecondary: t.date,
+          subtitle: `${t.sourceWarehouse} → ${t.destinationWarehouse}`,
+        })}
+        detailTitle={(t) => t.transferOrderNumber}
+        detailBadge={(t) => <StatusBadge status={t.status === 'Transferred' ? 'Completed' : t.status} />}
+        detailActions={() => (
+          <>
+            <Link
+              href="/inventory/transfer-orders/new"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium"
+            >
+              <Pencil className="w-3 h-3" /> Edit
+            </Link>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium cursor-pointer"
+            >
+              <FileText className="w-3 h-3" /> PDF/Print
+            </button>
+          </>
+        )}
+        detailSubMeta={(t) => (
+          <div className="flex flex-wrap items-center gap-5">
+            <span>
+              Submitted by: <strong className="text-slate-800">{t.createdBy}</strong>
+            </span>
+            <span>
+              Approved by: <strong className="text-slate-800">{t.lastModifiedBy}</strong>
+            </span>
+            <span className="text-slate-400">Created: {t.createdTime}</span>
+          </div>
+        )}
+        renderDetail={(t, isPdfView) =>
+          isPdfView ? (
+            <ZohoDocumentSheet
+              ribbonLabel={t.status}
+              ribbonTone={t.status === 'Transferred' ? 'emerald' : 'slate'}
+              documentTitle="TRANSFER ORDER"
+              documentNumber={`TransferOrder# ${t.transferOrderNumber}`}
+              metaRows={[
+                { label: 'Date', value: t.date },
+                { label: 'Date of Transfer', value: t.date },
+                { label: 'Created By', value: t.createdBy },
+              ]}
+              leftBlockTitle="Source Warehouse"
+              leftBlockLines={[t.sourceWarehouse, 'Plot 14, Technocrat Industrial Estate, Hyderabad']}
+              rightBlockTitle="Destination Warehouse"
+              rightBlockLines={[t.destinationWarehouse, '#654, Mallik Reddy Nagar, Phase-2, Hyderabad']}
+            >
+              <div className="border border-slate-200 rounded overflow-hidden">
+                <table className="w-full text-xs">
+                  <thead className="bg-[#1e233a] text-white text-[11px]">
+                    <tr>
+                      <th className="text-left px-3 py-2">#</th>
+                      <th className="text-left px-3 py-2">Item &amp; Description</th>
+                      <th className="text-left px-3 py-2">Reason</th>
+                      <th className="text-right px-3 py-2">Transferred Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    <tr>
+                      <td className="px-3 py-3 text-slate-500">1</td>
+                      <td className="px-3 py-3">
+                        <p className="font-semibold text-slate-800">Warehouse Stock Transfer Lot</p>
+                        <p className="text-[11px] text-slate-500">
+                          {t.sourceWarehouse} &rarr; {t.destinationWarehouse}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">{t.reason || 'Inter-warehouse replenishment'}</td>
+                      <td className="px-3 py-3 text-right font-bold text-slate-900">
+                        {t.quantity.toLocaleString('en-IN')} Units
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </ZohoDocumentSheet>
+          ) : (
+            <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div>
+                  <span className="text-slate-400 block">Transfer Order #</span>
+                  <strong className="text-slate-900">{t.transferOrderNumber}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Transfer Date</span>
+                  <strong className="text-slate-900">{t.date}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Quantity</span>
+                  <strong className="text-[#18b277]">{t.quantity.toLocaleString('en-IN')}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Source Warehouse</span>
+                  <strong className="text-slate-800">{t.sourceWarehouse}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Destination Warehouse</span>
+                  <strong className="text-slate-800">{t.destinationWarehouse}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Reason</span>
+                  <strong className="text-slate-800">{t.reason || 'Standard Transfer'}</strong>
+                </div>
+              </div>
+            </div>
+          )
+        }
+      />
     </AppShell>
   );
 }

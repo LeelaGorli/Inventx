@@ -43,6 +43,10 @@ export function StatusBadge({ status, className = '' }: { status: string; classN
 }
 
 const EXTRA_WORK_META: Record<ExtraWorkStatus, { label: string; style: string }> = {
+  pending_sales: {
+    label: 'Pending Sales Pricing',
+    style: 'bg-sky-50 text-sky-700 border-sky-200',
+  },
   pending_customer: {
     label: 'Pending Customer Approval',
     style: 'bg-amber-50 text-amber-700 border-amber-200',

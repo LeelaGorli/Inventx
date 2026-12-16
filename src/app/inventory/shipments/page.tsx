@@ -1,24 +1,35 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { MoreHorizontal, Plus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import { MasterDetailShell, ZohoDocumentSheet } from '@/components/ui/MasterDetailShell';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAppStore } from '@/context/AppStoreContext';
 import { formatINR } from '@/lib/format';
 
 export default function ShipmentsPage() {
   const { shipments } = useAppStore();
   const [typeFilter, setTypeFilter] = useState('All');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const filtered = shipments.filter((s) => {
-    if (typeFilter === 'Delivered' && s.status !== 'DELIVERED') return false;
-    return true;
-  });
+  const filtered = useMemo(
+    () =>
+      shipments.filter((s) => {
+        if (typeFilter === 'Delivered' && s.status !== 'DELIVERED') return false;
+        return true;
+      }),
+    [shipments, typeFilter]
+  );
 
-  return (
-    <AppShell>
-      {/* Top Bar matching Screenshot 14 */}
+  const selected = useMemo(
+    () => shipments.find((s) => s.id === selectedId) || null,
+    [selectedId, shipments]
+  );
+
+  const listView = (
+    <>
       <div className="bg-white border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <select
           value={typeFilter}
@@ -81,12 +92,18 @@ export default function ShipmentsPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.map((s) => (
-                <tr key={s.id} className="hover:bg-slate-50">
-                  <td className="py-3.5 pl-4 pr-2">
+                <tr
+                  key={s.id}
+                  onClick={() => setSelectedId(s.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
+                  <td className="py-3.5 pl-4 pr-2" onClick={(e) => e.stopPropagation()}>
                     <input type="checkbox" className="rounded border-slate-300" />
                   </td>
                   <td className="py-3.5 px-3 text-slate-700">{s.date}</td>
-                  <td className="py-3.5 px-3 font-medium text-blue-600">{s.shipmentOrderNumber}</td>
+                  <td className="py-3.5 px-3 font-medium text-blue-600 hover:underline">
+                    {s.shipmentOrderNumber}
+                  </td>
                   <td className="py-3.5 px-3 font-medium text-slate-800">{s.customerName}</td>
                   <td className="py-3.5 px-3 font-mono text-xs text-slate-700">{s.salesOrderNumber}</td>
                   <td className="py-3.5 px-3 font-mono text-xs text-slate-700">{s.packageNumber}</td>
@@ -104,6 +121,92 @@ export default function ShipmentsPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(s) => setSelectedId(s.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={filtered}
+        getId={(s) => s.id}
+        listTitle="All Shipments"
+        filterOptions={['All', 'Delivered']}
+        selectedFilter={typeFilter}
+        onFilterChange={setTypeFilter}
+        newHref="/inventory/shipments/new"
+        supportsPdfToggle
+        defaultPdfView
+        mapItem={(s) => ({
+          id: s.id,
+          title: `SHP-${s.shipmentOrderNumber}`,
+          rightPrimary: formatINR(s.shippingRate),
+          statusText: s.status,
+          statusTone: s.status === 'DELIVERED' ? 'emerald' : 'sky',
+          rightSecondary: s.date,
+          subtitle: s.customerName,
+        })}
+        detailTitle={(s) => `Shipment Order #${s.shipmentOrderNumber}`}
+        detailBadge={(s) => <StatusBadge status={s.status === 'DELIVERED' ? 'Delivered' : 'In Progress'} />}
+        renderDetail={(s, isPdf) =>
+          isPdf ? (
+            <ZohoDocumentSheet
+              ribbonLabel={s.status}
+              ribbonTone="emerald"
+              documentTitle="SHIPMENT ORDER"
+              documentNumber={`Shipment# ${s.shipmentOrderNumber}`}
+              metaRows={[
+                { label: 'Shipment Date', value: s.date },
+                { label: 'Sales Order#', value: s.salesOrderNumber },
+                { label: 'Package#', value: s.packageNumber },
+                { label: 'Shipping Rate', value: formatINR(s.shippingRate) },
+              ]}
+              leftBlockTitle="Customer"
+              leftBlockLines={[s.customerName]}
+              rightBlockTitle="Carrier & Tracking"
+              rightBlockLines={[s.carrier, `Tracking#: ${s.trackingNumber || 'Direct Site Delivery'}`]}
+            >
+              <div className="border border-slate-200 rounded p-4 text-xs bg-slate-50">
+                <p>
+                  <strong>Delivery Notes:</strong> {s.carrier}
+                </p>
+              </div>
+            </ZohoDocumentSheet>
+          ) : (
+            <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div>
+                  <span className="text-slate-400 block">Shipment Order #</span>
+                  <strong className="text-slate-900">{s.shipmentOrderNumber}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Sales Order #</span>
+                  <strong className="font-mono text-slate-900">{s.salesOrderNumber}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Package #</span>
+                  <strong className="font-mono text-slate-900">{s.packageNumber}</strong>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-slate-400 block">Customer</span>
+                  <strong className="text-slate-900">{s.customerName}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Shipping Rate</span>
+                  <strong className="text-slate-900">{formatINR(s.shippingRate)}</strong>
+                </div>
+              </div>
+              <div className="pt-3 border-t border-slate-100">
+                <span className="text-slate-400 block mb-1">Carrier / Logistics</span>
+                <p className="text-slate-700">{s.carrier}</p>
+              </div>
+            </div>
+          )
+        }
+      />
     </AppShell>
   );
 }

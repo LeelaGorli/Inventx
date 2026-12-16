@@ -1,11 +1,12 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 import { formatDate, formatINR } from '@/lib/format';
 
@@ -22,6 +23,17 @@ function AccountantContent() {
   const [debitAcc, setDebitAcc] = useState(accounts[0]?.name || 'HDFC Bank — Current A/c');
   const [creditAcc, setCreditAcc] = useState(accounts[7]?.name || 'Extra Work & Change Order Revenue');
   const [amount, setAmount] = useState('15000');
+  const [selectedJournalId, setSelectedJournalId] = useState<string | null>(null);
+  const [selectedAccId, setSelectedAccId] = useState<string | null>(null);
+
+  const selectedJournal = useMemo(
+    () => journals.find((j) => j.id === selectedJournalId) || null,
+    [journals, selectedJournalId]
+  );
+  const selectedAcc = useMemo(
+    () => accounts.find((a) => a.id === selectedAccId) || null,
+    [accounts, selectedAccId]
+  );
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,8 +54,8 @@ function AccountantContent() {
     setNewOpen(false);
   };
 
-  return (
-    <AppShell>
+  const listView = (
+    <>
       <PageHeader
         title="Accountant"
         subtitle="Manual Journals, Chart of Accounts & General Ledger Balances"
@@ -88,9 +100,13 @@ function AccountantContent() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {journals.map((j) => (
-                  <tr key={j.id} className="hover:bg-slate-50">
+                  <tr
+                    key={j.id}
+                    onClick={() => setSelectedJournalId(j.id)}
+                    className="hover:bg-slate-50 cursor-pointer"
+                  >
                     <td className="px-4 py-3 text-slate-600">{formatDate(j.date)}</td>
-                    <td className="px-4 py-3 font-semibold text-blue-600">{j.journalNumber}</td>
+                    <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{j.journalNumber}</td>
                     <td className="px-4 py-3 font-mono text-xs text-slate-600">{j.reference}</td>
                     <td className="px-4 py-3 text-slate-800">{j.notes}</td>
                     <td className="px-4 py-3">
@@ -116,9 +132,13 @@ function AccountantContent() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {accounts.map((a) => (
-                  <tr key={a.id} className="hover:bg-slate-50">
+                  <tr
+                    key={a.id}
+                    onClick={() => setSelectedAccId(a.id)}
+                    className="hover:bg-slate-50 cursor-pointer"
+                  >
                     <td className="px-4 py-3 font-mono text-xs text-slate-500">{a.code}</td>
-                    <td className="px-4 py-3 font-semibold text-blue-600">{a.name}</td>
+                    <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{a.name}</td>
                     <td className="px-4 py-3 text-slate-700">{a.type}</td>
                     <td className="px-4 py-3 text-right font-bold text-slate-900">{formatINR(a.balance)}</td>
                     <td className="px-4 py-3 text-right">
@@ -131,6 +151,101 @@ function AccountantContent() {
           </div>
         )}
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      {tab === 'journals' ? (
+        <MasterDetailShell
+          listView={listView}
+          selectedItem={selectedJournal}
+          onSelectItem={(j) => setSelectedJournalId(j.id)}
+          onCloseDetail={() => setSelectedJournalId(null)}
+          items={journals}
+          getId={(j) => j.id}
+          listTitle="Manual Journals"
+          onNewClick={() => setNewOpen(true)}
+          mapItem={(j) => ({
+            id: j.id,
+            title: j.journalNumber,
+            rightPrimary: formatINR(j.amount),
+            statusText: j.status.toUpperCase(),
+            statusTone: 'emerald',
+            rightSecondary: formatDate(j.date),
+            subtitle: j.notes,
+          })}
+          detailTitle={(j) => j.journalNumber}
+          detailBadge={(j) => <StatusBadge status={j.status} />}
+          renderDetail={(j) => (
+            <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+              <div className="flex justify-between items-start border-b border-slate-100 pb-3">
+                <div>
+                  <p className="font-bold text-slate-900 text-sm">{j.journalNumber}</p>
+                  <p className="text-slate-500">{j.notes}</p>
+                </div>
+                <strong className="text-base text-slate-900">{formatINR(j.amount)}</strong>
+              </div>
+              <table className="w-full text-xs border border-slate-200 rounded overflow-hidden">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                  <tr>
+                    <th className="text-left px-3 py-2">Account</th>
+                    <th className="text-right px-3 py-2">Debit</th>
+                    <th className="text-right px-3 py-2">Credit</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {j.lines.map((l, idx) => (
+                    <tr key={idx}>
+                      <td className="px-3 py-2.5 font-medium text-slate-800">{l.account}</td>
+                      <td className="px-3 py-2.5 text-right">{l.debit ? formatINR(l.debit) : '—'}</td>
+                      <td className="px-3 py-2.5 text-right">{l.credit ? formatINR(l.credit) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        />
+      ) : (
+        <MasterDetailShell
+          listView={listView}
+          selectedItem={selectedAcc}
+          onSelectItem={(a) => setSelectedAccId(a.id)}
+          onCloseDetail={() => setSelectedAccId(null)}
+          items={accounts}
+          getId={(a) => a.id}
+          listTitle="Chart of Accounts"
+          mapItem={(a) => ({
+            id: a.id,
+            title: a.name,
+            rightPrimary: formatINR(a.balance),
+            statusText: a.type.toUpperCase(),
+            statusTone: 'indigo',
+            rightSecondary: a.code,
+          })}
+          detailTitle={(a) => `${a.code} · ${a.name}`}
+          detailBadge={(a) => <StatusBadge status={a.status} />}
+          renderDetail={(a) => (
+            <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div>
+                  <span className="text-slate-400 block">Account Code</span>
+                  <strong className="font-mono text-slate-900">{a.code}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Account Type</span>
+                  <strong className="text-slate-900">{a.type}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Closing Balance</span>
+                  <strong className="text-[#18b277]">{formatINR(a.balance)}</strong>
+                </div>
+              </div>
+            </div>
+          )}
+        />
+      )}
 
       {newOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">

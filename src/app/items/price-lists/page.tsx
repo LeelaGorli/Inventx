@@ -1,18 +1,21 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { FileText, ListFilter, Plus, Receipt, ShoppingBag, ShoppingCart } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 
 export default function PriceListsPage() {
   const { priceLists } = useAppStore();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(() => priceLists.find((p) => p.id === selectedId) || null, [priceLists, selectedId]);
 
-  return (
-    <AppShell>
+  const listView = (
+    <>
       <PageHeader
         title="All Price Lists"
         extraButtons={
@@ -42,8 +45,12 @@ export default function PriceListsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {priceLists.map((pl) => (
-                  <tr key={pl.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-semibold text-blue-600">{pl.name}</td>
+                  <tr
+                    key={pl.id}
+                    onClick={() => setSelectedId(pl.id)}
+                    className="hover:bg-slate-50 cursor-pointer"
+                  >
+                    <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{pl.name}</td>
                     <td className="px-4 py-3 text-slate-700">{pl.transactionType}</td>
                     <td className="px-4 py-3 text-slate-600">{pl.priceListType}</td>
                     <td className="px-4 py-3 font-medium">
@@ -130,6 +137,62 @@ export default function PriceListsPage() {
           </div>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(pl) => setSelectedId(pl.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={priceLists}
+        getId={(pl) => pl.id}
+        listTitle="All Price Lists"
+        newHref="/items/price-lists/new"
+        mapItem={(pl) => ({
+          id: pl.id,
+          title: pl.name,
+          rightPrimary: `${pl.percentage}%`,
+          statusText: pl.adjustmentType.toUpperCase(),
+          statusTone: pl.adjustmentType === 'Markup' ? 'emerald' : 'amber',
+          rightSecondary: pl.transactionType,
+          subtitle: pl.priceListType,
+        })}
+        detailTitle={(pl) => pl.name}
+        detailBadge={(pl) => <StatusBadge status={pl.status} />}
+        renderDetail={(pl) => (
+          <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div>
+                <span className="text-slate-400 block">Transaction Type</span>
+                <strong className="text-slate-900">{pl.transactionType}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Price List Type</span>
+                <strong className="text-slate-900">{pl.priceListType}</strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Adjustment</span>
+                <strong className="text-[#18b277]">
+                  {pl.percentage}% {pl.adjustmentType}
+                </strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Round Off To</span>
+                <strong className="text-slate-900">{pl.roundOffTo}</strong>
+              </div>
+            </div>
+            {pl.description && (
+              <div className="pt-3 border-t border-slate-100">
+                <span className="text-slate-400 block mb-1">Description</span>
+                <p className="text-slate-700">{pl.description}</p>
+              </div>
+            )}
+          </div>
+        )}
+      />
     </AppShell>
   );
 }

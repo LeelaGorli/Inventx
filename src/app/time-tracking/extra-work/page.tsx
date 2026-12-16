@@ -9,6 +9,7 @@ import {
   Hammer,
   Plus,
   Send,
+  Tag,
   ThumbsUp,
   UserCheck,
 } from 'lucide-react';
@@ -17,8 +18,9 @@ import { useAppStore } from '@/context/AppStoreContext';
 import { ExtraWorkRequest, ExtraWorkStatus } from '@/types';
 import { formatDateTime, formatINR } from '@/lib/format';
 import { ExtraWorkStatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell } from '@/components/ui/MasterDetailShell';
 import { AddExtraWorkModal } from '@/components/extra-work/AddExtraWorkModal';
-import { ExtraWorkDetailModal } from '@/components/extra-work/ExtraWorkDetailModal';
+import { ExtraWorkDetailContent } from '@/components/extra-work/ExtraWorkDetailModal';
 import { ExtraWorkInvoiceModal } from '@/components/extra-work/ExtraWorkInvoiceModal';
 import { InvoicePreviewModal } from '@/components/invoices/InvoicePreviewModal';
 
@@ -32,9 +34,12 @@ export default function ExtraWorkHubPage() {
     customerDecisionExtraWork,
   } = useAppStore();
 
+  const isFieldEngineer = currentUser?.role === 'field_engineer';
+
   const [statusFilter, setStatusFilter] = useState<'all' | ExtraWorkStatus>('all');
+  const [search, setSearch] = useState('');
   const [addOpen, setAddOpen] = useState(false);
-  const [detailReq, setDetailReq] = useState<ExtraWorkRequest | null>(null);
+  const [selectedReqId, setSelectedReqId] = useState<string | null>(null);
   const [invoiceGenReq, setInvoiceGenReq] = useState<ExtraWorkRequest | null>(null);
   const [previewInvoiceId, setPreviewInvoiceId] = useState<string | null>(null);
 
@@ -44,9 +49,17 @@ export default function ExtraWorkHubPage() {
         if (req.customerId !== currentUser.customerId) return false;
       }
       if (statusFilter !== 'all' && req.status !== statusFilter) return false;
+      const q = search.trim().toLowerCase();
+      if (q) {
+        return (
+          req.requestNumber.toLowerCase().includes(q) ||
+          req.projectName.toLowerCase().includes(q) ||
+          req.customerName.toLowerCase().includes(q)
+        );
+      }
       return true;
     });
-  }, [currentUser, customerDemoScope, extraWorkRequests, statusFilter]);
+  }, [currentUser, customerDemoScope, extraWorkRequests, search, statusFilter]);
 
   const counts = useMemo(() => {
     const base =
@@ -55,6 +68,7 @@ export default function ExtraWorkHubPage() {
         : extraWorkRequests;
     return {
       all: base.length,
+      pending_sales: base.filter((r) => r.status === 'pending_sales').length,
       pending_customer: base.filter((r) => r.status === 'pending_customer').length,
       customer_approved: base.filter((r) => r.status === 'customer_approved').length,
       invoiced_sent: base.filter((r) => r.status === 'invoiced_sent').length,
@@ -62,23 +76,44 @@ export default function ExtraWorkHubPage() {
     };
   }, [currentUser, customerDemoScope, extraWorkRequests]);
 
+  const selectedReq = useMemo(
+    () => extraWorkRequests.find((r) => r.id === selectedReqId) || null,
+    [extraWorkRequests, selectedReqId]
+  );
+
   const previewInvoice = useMemo(
     () => invoices.find((i) => i.id === previewInvoiceId) || null,
     [invoices, previewInvoiceId]
   );
 
-  return (
-    <AppShell>
+  const filterLabelMap: Record<'all' | ExtraWorkStatus, string> = {
+    all: 'All Requests',
+    pending_sales: 'Pending Sales Pricing',
+    pending_customer: 'Pending Customer Approval',
+    customer_approved: 'Approved — Ready to Invoice',
+    invoiced_sent: 'Invoiced & Sent',
+    customer_rejected: 'Declined by Customer',
+  };
+
+  const labelToStatus = (label: string): 'all' | ExtraWorkStatus => {
+    const entry = Object.entries(filterLabelMap).find(([, v]) => v === label);
+    return (entry?.[0] as 'all' | ExtraWorkStatus) || 'all';
+  };
+
+  const listView = (
+    <>
       {/* Header */}
       <div className="bg-white border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[17px] font-bold text-slate-900">
             {currentUser?.role === 'customer'
               ? 'Extra Work & Delivery Approvals'
+              : currentUser?.role === 'sales_team'
+              ? 'Extra Work Commercial Pricing Queue'
               : 'Field Extra Work & Change Request Center'}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Field Engineer adds extra work &rarr; Customer accepts &rarr; Finance gets notified, generates GST Invoice &amp; sends to Customer.
+            Field Engineer adds extra items &rarr; Sales Team adds item amounts &rarr; Customer accepts &rarr; Finance generates GST Invoice &amp; sends to Customer.
           </p>
         </div>
 
@@ -119,8 +154,29 @@ export default function ExtraWorkHubPage() {
       </div>
 
       <div className="p-5 md:p-6 space-y-5 max-w-[1380px] mx-auto">
-        {/* 3-Stage Process KPI Pipeline */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* 4-Stage Process KPI Pipeline */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <button
+            type="button"
+            onClick={() => setStatusFilter('pending_sales')}
+            className={`text-left p-4 rounded-xl border transition cursor-pointer ${
+              statusFilter === 'pending_sales'
+                ? 'bg-sky-50 border-sky-400 shadow-xs'
+                : 'bg-white border-slate-200 hover:border-sky-300'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase text-sky-700">
+                Stage 1 · Pending Sales Pricing
+              </span>
+              <Tag className="w-4 h-4 text-sky-600" />
+            </div>
+            <p className="text-2xl font-bold text-slate-900 mt-1">{counts.pending_sales}</p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Items submitted by Field Engineer, awaiting Sales Team rates
+            </p>
+          </button>
+
           <button
             type="button"
             onClick={() => setStatusFilter('pending_customer')}
@@ -132,13 +188,13 @@ export default function ExtraWorkHubPage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase text-amber-700">
-                Stage 1 · Awaiting Customer
+                Stage 2 · Awaiting Customer
               </span>
               <Clock className="w-4 h-4 text-amber-600" />
             </div>
             <p className="text-2xl font-bold text-slate-900 mt-1">{counts.pending_customer}</p>
             <p className="text-xs text-slate-500 mt-0.5">
-              Submitted by Field Engineer, pending customer acceptance
+              Priced by Sales Team, pending customer acceptance
             </p>
           </button>
 
@@ -153,7 +209,7 @@ export default function ExtraWorkHubPage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase text-indigo-700">
-                Stage 2 · Ready for Finance
+                Stage 3 · Ready for Finance
               </span>
               <UserCheck className="w-4 h-4 text-indigo-600" />
             </div>
@@ -174,7 +230,7 @@ export default function ExtraWorkHubPage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase text-emerald-700">
-                Stage 3 · Invoiced &amp; Sent
+                Stage 4 · Invoiced &amp; Sent
               </span>
               <CheckCircle2 className="w-4 h-4 text-[#18b277]" />
             </div>
@@ -190,6 +246,7 @@ export default function ExtraWorkHubPage() {
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {[
               { key: 'all', label: `All (${counts.all})` },
+              { key: 'pending_sales', label: `Pending Sales (${counts.pending_sales})` },
               { key: 'pending_customer', label: `Pending Customer (${counts.pending_customer})` },
               { key: 'customer_approved', label: `Ready to Invoice (${counts.customer_approved})` },
               { key: 'invoiced_sent', label: `Invoiced & Sent (${counts.invoiced_sent})` },
@@ -222,102 +279,199 @@ export default function ExtraWorkHubPage() {
               </p>
             </div>
           ) : (
-            scopedRequests.map((req) => (
-              <div
-                key={req.id}
-                className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs hover:border-slate-300 transition"
-              >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="space-y-1.5 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900">{req.requestNumber}</span>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">
-                        {req.workType}
-                      </span>
-                      <ExtraWorkStatusBadge status={req.status} />
-                      <Link
-                        href={`/time-tracking/projects/${req.projectId}`}
-                        className="text-xs font-semibold text-blue-600 hover:underline"
-                      >
-                        {req.projectName}
-                      </Link>
+            scopedRequests.map((req) => {
+              const totalQty = req.items.reduce((s, it) => s + it.quantity, 0);
+              return (
+                <div
+                  key={req.id}
+                  onClick={() => setSelectedReqId(req.id)}
+                  className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs hover:border-blue-300 transition cursor-pointer"
+                >
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-1.5 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-blue-600 hover:underline">
+                          {req.requestNumber}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                          {req.workType}
+                        </span>
+                        <ExtraWorkStatusBadge status={req.status} />
+                        <Link
+                          href={`/time-tracking/projects/${req.projectId}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-xs font-semibold text-blue-600 hover:underline"
+                        >
+                          {req.projectName}
+                        </Link>
+                      </div>
+
+                      <p className="text-xs font-semibold text-slate-700">{req.customerName}</p>
+                      <p className="text-xs text-slate-600">{req.reason}</p>
+
+                      <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500 pt-1">
+                        <span>
+                          Field Engineer: <strong>{req.requestedByName}</strong>
+                        </span>
+                        <span>Submitted: {formatDateTime(req.requestedAt)}</span>
+                        <span>
+                          Items: <strong>{req.items.length}</strong> (Total Qty: <strong>{totalQty}</strong> ·{' '}
+                          {req.items.map((i) => i.name).join(', ')})
+                        </span>
+                      </div>
                     </div>
 
-                    <p className="text-xs font-semibold text-slate-700">{req.customerName}</p>
-                    <p className="text-xs text-slate-600">{req.reason}</p>
-
-                    <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500 pt-1">
-                      <span>Field Engineer: <strong>{req.requestedByName}</strong></span>
-                      <span>Submitted: {formatDateTime(req.requestedAt)}</span>
-                      <span>Items: <strong>{req.items.length}</strong> ({req.items.map((i) => i.name).join(', ')})</span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 shrink-0">
-                    <div className="lg:text-right">
-                      <p className="text-[11px] text-slate-400">Incl. GST ({formatINR(req.gstAmount)})</p>
-                      <p className="text-lg font-bold text-slate-900">{formatINR(req.totalAmount)}</p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDetailReq(req)}
-                        className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
-                      >
-                        View Items &amp; Timeline
-                      </button>
-
-                      {/* CUSTOMER QUICK ACCEPT */}
-                      {currentUser?.role === 'customer' && req.status === 'pending_customer' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            customerDecisionExtraWork(req.id, true, 'Accepted by customer via portal.')
-                          }
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#18b277] hover:bg-[#139b66] text-white text-xs font-semibold shadow-xs cursor-pointer"
-                        >
-                          <ThumbsUp className="w-3.5 h-3.5" /> Accept Extra Work
-                        </button>
+                    <div
+                      className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 shrink-0"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {!isFieldEngineer && (
+                        <div className="lg:text-right">
+                          {req.status === 'pending_sales' ? (
+                            <p className="text-xs font-semibold text-sky-700">Awaiting Sales Pricing</p>
+                          ) : (
+                            <>
+                              <p className="text-[11px] text-slate-400">
+                                Incl. GST ({formatINR(req.gstAmount)})
+                              </p>
+                              <p className="text-lg font-bold text-slate-900">{formatINR(req.totalAmount)}</p>
+                            </>
+                          )}
+                        </div>
                       )}
 
-                      {/* FINANCE QUICK GENERATE INVOICE */}
-                      {currentUser?.role === 'finance' && req.status === 'customer_approved' && (
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setInvoiceGenReq(req)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#18b277] hover:bg-[#139b66] text-white text-xs font-semibold shadow-xs cursor-pointer"
+                          onClick={() => setSelectedReqId(req.id)}
+                          className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
                         >
-                          <Send className="w-3.5 h-3.5" /> Generate &amp; Send Invoice
+                          {currentUser?.role === 'sales_team' && req.status === 'pending_sales'
+                            ? 'Add Pricing & Send'
+                            : 'View Items & Timeline'}
                         </button>
-                      )}
 
-                      {req.linkedInvoiceId && (
-                        <button
-                          type="button"
-                          onClick={() => setPreviewInvoiceId(req.linkedInvoiceId!)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-blue-100 cursor-pointer"
-                        >
-                          <FileText className="w-3.5 h-3.5" /> {req.linkedInvoiceNumber}
-                        </button>
-                      )}
+                        {/* CUSTOMER QUICK ACCEPT */}
+                        {currentUser?.role === 'customer' && req.status === 'pending_customer' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              customerDecisionExtraWork(req.id, true, 'Accepted by customer via portal.')
+                            }
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#18b277] hover:bg-[#139b66] text-white text-xs font-semibold shadow-xs cursor-pointer"
+                          >
+                            <ThumbsUp className="w-3.5 h-3.5" /> Accept Extra Work
+                          </button>
+                        )}
+
+                        {/* FINANCE QUICK GENERATE INVOICE */}
+                        {currentUser?.role === 'finance' && req.status === 'customer_approved' && (
+                          <button
+                            type="button"
+                            onClick={() => setInvoiceGenReq(req)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#18b277] hover:bg-[#139b66] text-white text-xs font-semibold shadow-xs cursor-pointer"
+                          >
+                            <Send className="w-3.5 h-3.5" /> Generate &amp; Send Invoice
+                          </button>
+                        )}
+
+                        {!isFieldEngineer && req.linkedInvoiceId && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewInvoiceId(req.linkedInvoiceId!)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-blue-100 cursor-pointer"
+                          >
+                            <FileText className="w-3.5 h-3.5" /> {req.linkedInvoiceNumber}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selectedReq}
+        onSelectItem={(req) => setSelectedReqId(req.id)}
+        onCloseDetail={() => setSelectedReqId(null)}
+        items={scopedRequests}
+        getId={(r) => r.id}
+        listTitle="Extra Work Requests"
+        filterOptions={Object.values(filterLabelMap)}
+        selectedFilter={filterLabelMap[statusFilter]}
+        onFilterChange={(val) => setStatusFilter(labelToStatus(val))}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search EWR# or project..."
+        onNewClick={currentUser?.role !== 'customer' ? () => setAddOpen(true) : undefined}
+        mapItem={(r) => {
+          const qtySum = r.items.reduce((s, it) => s + it.quantity, 0);
+          return {
+            id: r.id,
+            title: r.requestNumber,
+            rightPrimary: isFieldEngineer
+              ? `${r.items.length} item(s) · ${qtySum} qty`
+              : r.status === 'pending_sales'
+              ? 'Unpriced'
+              : formatINR(r.totalAmount),
+            statusText: r.status.replace('_', ' ').toUpperCase(),
+            statusTone:
+              r.status === 'invoiced_sent'
+                ? 'emerald'
+                : r.status === 'pending_sales'
+                ? 'sky'
+                : r.status === 'pending_customer'
+                ? 'amber'
+                : r.status === 'customer_approved'
+                ? 'indigo'
+                : 'rose',
+            rightSecondary: r.workType,
+            subtitle: `${r.projectName} · ${r.customerName}`,
+          };
+        }}
+        detailTitle={(r) => `${r.requestNumber} · ${r.projectName}`}
+        detailBadge={(r) => <ExtraWorkStatusBadge status={r.status} />}
+        detailActions={(r) => (
+          <>
+            <Link
+              href={`/time-tracking/projects/${r.projectId}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium"
+            >
+              Open Project
+            </Link>
+            {!isFieldEngineer && r.linkedInvoiceId && (
+              <button
+                type="button"
+                onClick={() => setPreviewInvoiceId(r.linkedInvoiceId!)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-semibold hover:bg-blue-100 cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5" /> View {r.linkedInvoiceNumber}
+              </button>
+            )}
+          </>
+        )}
+        renderDetail={(req) => (
+          <div className="max-w-4xl">
+            <ExtraWorkDetailContent
+              key={req.id}
+              request={req}
+              onOpenInvoiceGenerator={(r) => setInvoiceGenReq(r)}
+              onOpenInvoicePreview={(invId) => setPreviewInvoiceId(invId)}
+            />
+          </div>
+        )}
+      />
 
       <AddExtraWorkModal open={addOpen} onClose={() => setAddOpen(false)} />
-
-      <ExtraWorkDetailModal
-        request={detailReq}
-        onClose={() => setDetailReq(null)}
-        onOpenInvoiceGenerator={(req) => setInvoiceGenReq(req)}
-        onOpenInvoicePreview={(invId) => setPreviewInvoiceId(invId)}
-      />
 
       <ExtraWorkInvoiceModal
         request={invoiceGenReq}

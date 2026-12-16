@@ -196,6 +196,11 @@ interface AppStoreContextValue extends PersistedData {
   stopAndLogTimer: (notes?: string) => void;
   // Extra Work Workflow
   submitExtraWorkRequest: (payload: SubmitExtraWorkPayload) => ExtraWorkRequest | null;
+  salesPriceExtraWorkRequest: (
+    requestId: string,
+    pricedItems: { id: string; rate: number; gstPercent: number }[],
+    salesNotes?: string
+  ) => void;
   customerDecisionExtraWork: (requestId: string, approved: boolean, notes: string) => void;
   generateAndSendExtraWorkInvoice: (payload: GenerateInvoiceFromExtraWorkPayload) => Invoice | null;
   // Projects & Timesheets
@@ -226,6 +231,7 @@ interface AppStoreContextValue extends PersistedData {
   addBill: (bill: Omit<Bill, 'id'>) => void;
   payBill: (billId: string) => void;
   categorizeTransaction: (txId: string, matchedWith: string) => void;
+  addBankAccount: (account: Omit<BankAccount, 'id'>) => void;
   addJournal: (journal: Omit<JournalEntry, 'id'>) => void;
   addDocument: (doc: Omit<DocumentFile, 'id'>) => void;
   // Notifications
@@ -449,17 +455,27 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [activeTimer, currentUser?.name, data.projects, pushToast]
   );
 
-  // Extra Work Step 1: Field Engineer submits extra work items
+  // Extra Work Step 1: Field Engineer submits extra work items (without amounts -> goes to Sales Team)
   const submitExtraWorkRequest = useCallback(
     (payload: SubmitExtraWorkPayload): ExtraWorkRequest | null => {
       const project = data.projects.find((p) => p.id === payload.projectId);
       if (!project) return null;
 
-      const totals = calculateGstTotals(payload.items);
+      const isFieldEngineer = !currentUser || currentUser.role === 'field_engineer';
+      const normalizedItems = payload.items.map((item, idx) => ({
+        ...item,
+        id: `ewi-${Date.now()}-${idx}`,
+        rate: isFieldEngineer ? 0 : item.rate,
+      }));
+
+      const totals = isFieldEngineer
+        ? { subtotal: 0, gstAmount: 0, total: 0 }
+        : calculateGstTotals(normalizedItems);
       const nextNum = data.extraWorkRequests.length + 1;
       const reqNumber = `EWR-2026-${String(nextNum).padStart(3, '0')}`;
       const now = new Date().toISOString();
       const actor = currentUser?.name || 'Rajesh Kumar';
+      const nextStatus = isFieldEngineer ? 'pending_sales' : 'pending_customer';
 
       const newReq: ExtraWorkRequest = {
         id: `ew-${Date.now()}`,
@@ -474,39 +490,52 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         siteLocation: payload.siteLocation,
         reason: payload.reason,
         workType: payload.workType,
-        items: payload.items.map((item, idx) => ({
-          ...item,
-          id: `ewi-${Date.now()}-${idx}`,
-        })),
+        items: normalizedItems,
         subtotal: totals.subtotal,
         gstAmount: totals.gstAmount,
         totalAmount: totals.total,
-        status: 'pending_customer',
+        status: nextStatus,
+        salesPricedAt: isFieldEngineer ? undefined : now,
+        salesPricedBy: isFieldEngineer ? undefined : actor,
         attachments: payload.attachmentNames?.length ? payload.attachmentNames : ['Field_Site_Change_Slip.pdf'],
         timeline: [
           {
             id: `tl-${Date.now()}`,
             timestamp: now,
             actorName: actor,
-            actorRole: 'field_engineer',
+            actorRole: currentUser?.role || 'field_engineer',
             action: `Submitted Extra Work Request ${reqNumber}`,
-            note: `${payload.items.length} item(s) totaling ${formatINR(totals.total)} sent to ${project.customerName} for approval.`,
+            note: isFieldEngineer
+              ? `${normalizedItems.length} item(s) added on-site. Routed to Sales Team for pricing.`
+              : `${normalizedItems.length} item(s) totaling ${formatINR(totals.total)} sent to ${project.customerName} for approval.`,
           },
         ],
       };
 
-      const notifForCustomer: AppNotification = {
-        id: `notif-${Date.now()}`,
-        title: `New Extra Work Approval Needed (${reqNumber})`,
-        message: `${actor} added ${payload.items.length} extra item(s) worth ${formatINR(totals.total)} on project ${project.name}.`,
-        targetRoles: ['customer'],
-        targetCustomerId: project.customerId,
-        type: 'extra_work_submitted',
-        linkPath: '/time-tracking/extra-work',
-        relatedId: newReq.id,
-        createdAt: now,
-        readByRoles: [],
-      };
+      const notifTarget: AppNotification = isFieldEngineer
+        ? {
+            id: `notif-${Date.now()}`,
+            title: `Extra Work Pending Sales Pricing (${reqNumber})`,
+            message: `${actor} added ${normalizedItems.length} extra item(s) on project ${project.name}. Add item rates to forward to ${project.customerName}.`,
+            targetRoles: ['sales_team'],
+            type: 'extra_work_submitted',
+            linkPath: '/time-tracking/extra-work',
+            relatedId: newReq.id,
+            createdAt: now,
+            readByRoles: [],
+          }
+        : {
+            id: `notif-${Date.now()}`,
+            title: `New Extra Work Approval Needed (${reqNumber})`,
+            message: `${actor} added ${normalizedItems.length} extra item(s) worth ${formatINR(totals.total)} on project ${project.name}.`,
+            targetRoles: ['customer'],
+            targetCustomerId: project.customerId,
+            type: 'extra_work_submitted',
+            linkPath: '/time-tracking/extra-work',
+            relatedId: newReq.id,
+            createdAt: now,
+            readByRoles: [],
+          };
 
       const newDocs: DocumentFile[] = (payload.attachmentNames || []).map((name, i) => ({
         id: `doc-${Date.now()}-${i}`,
@@ -522,19 +551,97 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       setData((prev) => ({
         ...prev,
         extraWorkRequests: [newReq, ...prev.extraWorkRequests],
-        notifications: [notifForCustomer, ...prev.notifications],
+        notifications: [notifTarget, ...prev.notifications],
         documents: [...newDocs, ...prev.documents],
       }));
 
       pushToast({
         title: `Extra Work Submitted (${reqNumber})`,
-        description: `Customer ${project.customerName} has been notified to review & accept.`,
+        description: isFieldEngineer
+          ? `Sales Team has been notified to add item amounts and forward to ${project.customerName}.`
+          : `Customer ${project.customerName} has been notified to review & accept.`,
         variant: 'success',
       });
 
       return newReq;
     },
     [currentUser, data.extraWorkRequests.length, data.projects, pushToast]
+  );
+
+  // Extra Work Step 2: Sales Team adds item amounts & sends to Customer
+  const salesPriceExtraWorkRequest = useCallback(
+    (
+      requestId: string,
+      pricedItems: { id: string; rate: number; gstPercent: number }[],
+      salesNotes = ''
+    ) => {
+      const target = data.extraWorkRequests.find((r) => r.id === requestId);
+      if (!target) return;
+
+      const now = new Date().toISOString();
+      const actor = currentUser?.name || 'Vikram Mehta';
+      const priceMap = new Map(pricedItems.map((p) => [p.id, p]));
+      const updatedItems = target.items.map((item) => {
+        const update = priceMap.get(item.id);
+        return update
+          ? { ...item, rate: Number(update.rate) || 0, gstPercent: Number(update.gstPercent) || 0 }
+          : item;
+      });
+      const totals = calculateGstTotals(updatedItems);
+
+      const custNotif: AppNotification = {
+        id: `notif-${Date.now()}`,
+        title: `Extra Work Approval Needed (${target.requestNumber})`,
+        message: `Sales Team (${actor}) priced ${updatedItems.length} extra item(s) worth ${formatINR(totals.total)} on ${target.projectName}. Please review and accept.`,
+        targetRoles: ['customer'],
+        targetCustomerId: target.customerId,
+        type: 'extra_work_submitted',
+        linkPath: '/time-tracking/extra-work',
+        relatedId: target.id,
+        createdAt: now,
+        readByRoles: [],
+      };
+
+      setData((prev) => ({
+        ...prev,
+        extraWorkRequests: prev.extraWorkRequests.map((req) =>
+          req.id === requestId
+            ? {
+                ...req,
+                items: updatedItems,
+                subtotal: totals.subtotal,
+                gstAmount: totals.gstAmount,
+                totalAmount: totals.total,
+                status: 'pending_customer',
+                salesPricedAt: now,
+                salesPricedBy: actor,
+                salesNotes: salesNotes.trim() || undefined,
+                timeline: [
+                  ...req.timeline,
+                  {
+                    id: `tl-${Date.now()}`,
+                    timestamp: now,
+                    actorName: actor,
+                    actorRole: 'sales_team',
+                    action: 'Sales Team Added Pricing & Sent to Customer',
+                    note: `Priced ${updatedItems.length} item(s) totaling ${formatINR(totals.total)}${
+                      salesNotes.trim() ? ` · "${salesNotes.trim()}"` : ''
+                    }`,
+                  },
+                ],
+              }
+            : req
+        ),
+        notifications: [custNotif, ...prev.notifications],
+      }));
+
+      pushToast({
+        title: `Sent ${target.requestNumber} to Customer`,
+        description: `${target.customerName} notified with total ${formatINR(totals.total)}.`,
+        variant: 'success',
+      });
+    },
+    [currentUser?.name, data.extraWorkRequests, pushToast]
   );
 
   // Extra Work Step 2: Customer Accepts or Rejects -> Notifies Finance Team
@@ -556,9 +663,9 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
           ? `Approved Extra Work Ready for Invoice (${target.requestNumber})`
           : `Extra Work Request Declined (${target.requestNumber})`,
         message: approved
-          ? `${target.customerName} accepted ${target.requestNumber} (${formatINR(target.totalAmount)}) on ${target.projectName}. Generate invoice for ${target.workType} and send to customer.`
+          ? `${target.customerName} accepted ${target.requestNumber} on ${target.projectName}. Finance can now generate the invoice.`
           : `${target.customerName} declined ${target.requestNumber}. Reason: ${notes || 'Revision requested'}.`,
-        targetRoles: approved ? ['finance', 'field_engineer'] : ['field_engineer', 'finance'],
+        targetRoles: approved ? ['finance', 'sales_team', 'field_engineer'] : ['sales_team', 'field_engineer', 'finance'],
         type: approved ? 'extra_work_approved' : 'extra_work_rejected',
         linkPath: '/time-tracking/extra-work',
         relatedId: target.id,
@@ -1155,6 +1262,21 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [pushToast]
   );
 
+  const addBankAccount = useCallback(
+    (account: Omit<BankAccount, 'id'>) => {
+      setData((prev) => ({
+        ...prev,
+        bankAccounts: [{ ...account, id: `ba-${Date.now()}` }, ...prev.bankAccounts],
+      }));
+      pushToast({
+        title: `Bank Account Added: ${account.accountName}`,
+        description: `${account.bankName} (${account.accountNumberMasked})`,
+        variant: 'success',
+      });
+    },
+    [pushToast]
+  );
+
   const addJournal = useCallback(
     (journal: Omit<JournalEntry, 'id'>) => {
       setData((prev) => ({ ...prev, journals: [{ ...journal, id: `jrn-${Date.now()}` }, ...prev.journals] }));
@@ -1233,6 +1355,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     resumeTimer,
     stopAndLogTimer,
     submitExtraWorkRequest,
+    salesPriceExtraWorkRequest,
     customerDecisionExtraWork,
     generateAndSendExtraWorkInvoice,
     addProject,
@@ -1261,6 +1384,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     addBill,
     payBill,
     categorizeTransaction,
+    addBankAccount,
     addJournal,
     addDocument,
     unreadNotificationsForCurrentUser,

@@ -51,6 +51,8 @@ export default function HomeDashboardPage() {
     return { current, overdue, total: current + overdue };
   }, [bills]);
 
+  const isFieldEngineer = currentUser?.role === 'field_engineer';
+  const pendingSalesCount = extraWorkRequests.filter((r) => r.status === 'pending_sales').length;
   const pendingCustomerCount = extraWorkRequests.filter((r) => r.status === 'pending_customer').length;
   const readyToInvoiceCount = extraWorkRequests.filter((r) => r.status === 'customer_approved').length;
   const extraWorkRevenue = extraWorkRequests
@@ -122,16 +124,20 @@ export default function HomeDashboardPage() {
                   <span className="px-2 py-0.5 rounded bg-[#18b277] text-[10px] font-bold uppercase tracking-wider">
                     Field Extra Work Workflow
                   </span>
-                  <span className="text-xs text-emerald-200">
-                    Billed Extra Work: {formatINR(extraWorkRevenue)}
-                  </span>
+                  {!isFieldEngineer && (
+                    <span className="text-xs text-emerald-200">
+                      Billed Extra Work: {formatINR(extraWorkRevenue)}
+                    </span>
+                  )}
                 </div>
                 <p className="text-sm font-semibold">
-                  {currentUser?.role === 'customer'
+                  {currentUser?.role === 'sales_team'
+                    ? `${pendingSalesCount} Extra Work Request(s) awaiting your item pricing`
+                    : currentUser?.role === 'customer'
                     ? `${pendingCustomerCount} Extra Work Request(s) awaiting your review & acceptance`
                     : currentUser?.role === 'finance'
                     ? `${readyToInvoiceCount} Customer-Approved Extra Work Request(s) ready for GST Invoicing`
-                    : `${pendingCustomerCount} pending customer acceptance · ${readyToInvoiceCount} approved for invoicing`}
+                    : `${pendingSalesCount} pending sales pricing · ${pendingCustomerCount} pending customer approval · ${readyToInvoiceCount} approved`}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -315,7 +321,11 @@ export default function HomeDashboardPage() {
                           <p className="text-[11px] text-slate-500 truncate">{req.customerName}</p>
                         </div>
                         <div className="text-right shrink-0 space-y-1">
-                          <p className="text-xs font-bold text-slate-800">{formatINR(req.totalAmount)}</p>
+                          {!isFieldEngineer && (
+                            <p className="text-xs font-bold text-slate-800">
+                              {req.status === 'pending_sales' ? 'Pending Pricing' : formatINR(req.totalAmount)}
+                            </p>
+                          )}
                           <ExtraWorkStatusBadge status={req.status} />
                         </div>
                       </Link>
@@ -431,18 +441,24 @@ export default function HomeDashboardPage() {
                 },
                 {
                   title: '2. Field Engineer Adds Extra Work on Project',
-                  desc: 'Open Time Tracking -> Projects, pick any project (e.g. NXMS26173_HNRSYS_PH) and add Extra Work items.',
+                  desc: 'Open Time Tracking -> Projects, pick any project and add Extra Work items & quantities (no amount inputs).',
                   done: true,
                   href: '/time-tracking/projects',
                 },
                 {
-                  title: '3. Customer Portal Accepts Extra Work',
-                  desc: 'Switch to Customer role from top bar -> review extra work request -> click Accept & Approve.',
+                  title: '3. Sales Team Adds Item Amounts & Sends to Customer',
+                  desc: 'Switch to Sales Team role -> open pending Extra Work request -> add unit rates & send to Customer.',
+                  done: extraWorkRequests.some((r) => r.status !== 'pending_sales'),
+                  href: '/time-tracking/extra-work',
+                },
+                {
+                  title: '4. Customer Portal Accepts Extra Work',
+                  desc: 'Switch to Customer role from top bar -> review priced extra work request -> click Accept & Approve.',
                   done: extraWorkRequests.some((r) => r.status === 'customer_approved' || r.status === 'invoiced_sent'),
                   href: '/time-tracking/extra-work',
                 },
                 {
-                  title: '4. Finance Generates & Sends GST Invoice',
+                  title: '5. Finance Generates & Sends GST Invoice',
                   desc: 'Switch to Finance role -> click Generate Invoice & Send to Customer for the approved New Work / Delivery.',
                   done: extraWorkRequests.some((r) => r.status === 'invoiced_sent'),
                   href: '/sales/invoices',

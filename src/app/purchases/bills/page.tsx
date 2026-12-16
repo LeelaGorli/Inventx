@@ -1,16 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MasterDetailShell, ZohoDocumentSheet } from '@/components/ui/MasterDetailShell';
 import { useAppStore } from '@/context/AppStoreContext';
 import { formatDate, formatINR } from '@/lib/format';
 
 export default function BillsPage() {
   const { bills, vendors, addBill, payBill } = useAppStore();
   const [newOpen, setNewOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(() => bills.find((b) => b.id === selectedId) || null, [bills, selectedId]);
   const [vendorName, setVendorName] = useState(vendors[0]?.companyName || '');
   const [billNumber, setBillNumber] = useState('');
   const [amount, setAmount] = useState('45000');
@@ -31,8 +34,8 @@ export default function BillsPage() {
     setNewOpen(false);
   };
 
-  return (
-    <AppShell>
+  const listView = (
+    <>
       <PageHeader
         title="Bills"
         subtitle="Vendor bills & accounts payable tracking"
@@ -56,9 +59,13 @@ export default function BillsPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {bills.map((b) => (
-                <tr key={b.id} className="hover:bg-slate-50">
+                <tr
+                  key={b.id}
+                  onClick={() => setSelectedId(b.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
                   <td className="px-4 py-3 text-slate-600">{formatDate(b.date)}</td>
-                  <td className="px-4 py-3 font-semibold text-blue-600">{b.billNumber}</td>
+                  <td className="px-4 py-3 font-semibold text-blue-600 hover:underline">{b.billNumber}</td>
                   <td className="px-4 py-3 font-medium text-slate-800">{b.vendorName}</td>
                   <td className="px-4 py-3 text-slate-600">{formatDate(b.dueDate)}</td>
                   <td className="px-4 py-3">
@@ -66,7 +73,7 @@ export default function BillsPage() {
                   </td>
                   <td className="px-4 py-3 text-right font-semibold">{formatINR(b.amount)}</td>
                   <td className="px-4 py-3 text-right font-semibold">{formatINR(b.balanceDue)}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                     {b.balanceDue > 0 && (
                       <button
                         type="button"
@@ -83,6 +90,88 @@ export default function BillsPage() {
           </table>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <AppShell>
+      <MasterDetailShell
+        listView={listView}
+        selectedItem={selected}
+        onSelectItem={(b) => setSelectedId(b.id)}
+        onCloseDetail={() => setSelectedId(null)}
+        items={bills}
+        getId={(b) => b.id}
+        listTitle="All Vendor Bills"
+        onNewClick={() => setNewOpen(true)}
+        supportsPdfToggle
+        defaultPdfView
+        mapItem={(b) => ({
+          id: b.id,
+          title: b.billNumber,
+          rightPrimary: formatINR(b.amount),
+          statusText: b.status.toUpperCase(),
+          statusTone: b.status === 'Paid' ? 'emerald' : b.status === 'Overdue' ? 'rose' : 'amber',
+          rightSecondary: formatDate(b.date),
+          subtitle: b.vendorName,
+        })}
+        detailTitle={(b) => b.billNumber}
+        detailBadge={(b) => <StatusBadge status={b.status} />}
+        detailActions={(b) =>
+          b.balanceDue > 0 ? (
+            <button
+              type="button"
+              onClick={() => payBill(b.id)}
+              className="px-3 py-1.5 rounded bg-[#18b277] text-white font-semibold hover:bg-[#139b66] cursor-pointer"
+            >
+              Mark Bill Paid
+            </button>
+          ) : null
+        }
+        renderDetail={(b, isPdf) =>
+          isPdf ? (
+            <ZohoDocumentSheet
+              ribbonLabel={b.status}
+              ribbonTone={b.status === 'Paid' ? 'emerald' : b.status === 'Overdue' ? 'rose' : 'amber'}
+              documentTitle="VENDOR BILL"
+              documentNumber={`Bill# ${b.billNumber}`}
+              metaRows={[
+                { label: 'Bill Date', value: formatDate(b.date) },
+                { label: 'Due Date', value: formatDate(b.dueDate) },
+                { label: 'Balance Due', value: formatINR(b.balanceDue) },
+              ]}
+              leftBlockTitle="Vendor"
+              leftBlockLines={[b.vendorName]}
+            >
+              <div className="border border-slate-200 rounded p-4 text-xs bg-slate-50 flex justify-between items-center">
+                <span>Bill Total Amount</span>
+                <strong className="text-base text-slate-900">{formatINR(b.amount)}</strong>
+              </div>
+            </ZohoDocumentSheet>
+          ) : (
+            <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-xs shadow-2xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div>
+                  <span className="text-slate-400 block">Bill #</span>
+                  <strong className="text-slate-900">{b.billNumber}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Vendor</span>
+                  <strong className="text-slate-900">{b.vendorName}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Amount</span>
+                  <strong className="text-slate-900">{formatINR(b.amount)}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Balance Due</span>
+                  <strong className="text-rose-600">{formatINR(b.balanceDue)}</strong>
+                </div>
+              </div>
+            </div>
+          )
+        }
+      />
 
       {newOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
