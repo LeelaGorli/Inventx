@@ -31,6 +31,7 @@ import {
   TimesheetEntry,
   TransferOrderRecord,
   Vendor,
+  WorkProgressEntry,
 } from '@/types';
 
 export const DEMO_USERS: DemoUser[] = [
@@ -44,6 +45,17 @@ export const DEMO_USERS: DemoUser[] = [
     organization: 'NEXSYS PROCESS SYSTEMS',
     avatarInitials: 'RK',
     badgeColor: '#0ea5e9',
+  },
+  {
+    id: 'user-mgr-1',
+    name: 'Suresh Nair',
+    email: 'manager@nexsys.in',
+    password: 'Manager@123',
+    role: 'manager',
+    title: 'Project Manager',
+    organization: 'NEXSYS PROCESS SYSTEMS',
+    avatarInitials: 'SN',
+    badgeColor: '#0891b2',
   },
   {
     id: 'user-sales-1',
@@ -597,6 +609,62 @@ export const INITIAL_ITEMS: CatalogItem[] = [
 
 export const INITIAL_EXTRA_WORK_REQUESTS: ExtraWorkRequest[] = [
   {
+    id: 'ew-105',
+    requestNumber: 'EWR-2026-005',
+    projectId: 'proj-4',
+    projectName: 'NXP26098_APL4_UMS',
+    customerId: 'cust-4',
+    customerName: 'APITORIA PHARMA PRIVATE LIMITED',
+    requestedById: 'user-field-1',
+    requestedByName: 'Rajesh Kumar',
+    requestedAt: '2026-12-18T09:45:00',
+    siteLocation: 'API Block 4, Chilled Water Header',
+    reason:
+      'Site utility engineer requested an extra 8-way air header manifold with AFR accessories and 30m FRLS cable for nitrogen purge line.',
+    workType: 'New Work',
+    items: [
+      {
+        id: 'ewi-8',
+        itemId: 'item-11',
+        name: '08 Way air header With AFR Accessories',
+        description: 'Additional pneumatic manifold for nitrogen purge station',
+        hsnSac: '84818030',
+        quantity: 1,
+        unit: 'Nos',
+        rate: 0,
+        gstPercent: 18,
+        workType: 'New Work',
+      },
+      {
+        id: 'ewi-9',
+        itemId: 'item-10',
+        name: '0.5 Sqmm FRLS Cable',
+        description: 'Control wiring from air header solenoid to marshalling box',
+        hsnSac: '85444999',
+        quantity: 30,
+        unit: 'Mtrs',
+        rate: 0,
+        gstPercent: 18,
+        workType: 'New Delivery',
+      },
+    ],
+    subtotal: 0,
+    gstAmount: 0,
+    totalAmount: 0,
+    status: 'pending_manager',
+    attachments: ['APL4_Nitrogen_Header_Sketch.pdf'],
+    timeline: [
+      {
+        id: 'tl-00',
+        timestamp: '2026-12-18T09:45:00',
+        actorName: 'Rajesh Kumar',
+        actorRole: 'field_engineer',
+        action: 'Submitted Extra Work Request EWR-2026-005',
+        note: 'Added 2 extra item(s) on site. Routed to Project Manager for technical approval.',
+      },
+    ],
+  },
+  {
     id: 'ew-104',
     requestNumber: 'EWR-2026-004',
     projectId: 'proj-2',
@@ -640,6 +708,9 @@ export const INITIAL_EXTRA_WORK_REQUESTS: ExtraWorkRequest[] = [
     gstAmount: 0,
     totalAmount: 0,
     status: 'pending_sales',
+    managerDecisionAt: '2026-12-15T11:05:00',
+    managerDecisionBy: 'Suresh Nair',
+    managerNotes: 'Verified UF skid P&ID requirement on site. Approved for Sales Team pricing.',
     attachments: ['IIL_UF_Skid_Field_Note.pdf'],
     timeline: [
       {
@@ -648,7 +719,15 @@ export const INITIAL_EXTRA_WORK_REQUESTS: ExtraWorkRequest[] = [
         actorName: 'Rajesh Kumar',
         actorRole: 'field_engineer',
         action: 'Submitted Extra Work Request EWR-2026-004',
-        note: 'Added 2 extra item(s) on site. Routed to Sales Team for commercial pricing.',
+        note: 'Added 2 extra item(s) on site. Routed to Project Manager for approval.',
+      },
+      {
+        id: 'tl-0m',
+        timestamp: '2026-12-15T11:05:00',
+        actorName: 'Suresh Nair',
+        actorRole: 'manager',
+        action: 'Manager Approved & Forwarded to Sales Team',
+        note: 'Verified UF skid P&ID requirement on site. Approved for Sales Team pricing.',
       },
     ],
   },
@@ -708,6 +787,9 @@ export const INITIAL_EXTRA_WORK_REQUESTS: ExtraWorkRequest[] = [
     gstAmount: 8824.5,
     totalAmount: 57849.5,
     status: 'pending_customer',
+    managerDecisionAt: '2026-12-14T11:50:00',
+    managerDecisionBy: 'Suresh Nair',
+    managerNotes: 'Technical scope verified for Reactor R-104 bypass.',
     salesPricedAt: '2026-12-14T12:15:00',
     salesPricedBy: 'Vikram Mehta',
     salesNotes: 'Applied contracted unit rates and 18% GST.',
@@ -720,6 +802,14 @@ export const INITIAL_EXTRA_WORK_REQUESTS: ExtraWorkRequest[] = [
         actorRole: 'field_engineer',
         action: 'Submitted Extra Work Request EWR-2026-001',
         note: 'Added 3 extra work & delivery items as requested at Reactor R-104.',
+      },
+      {
+        id: 'tl-1m',
+        timestamp: '2026-12-14T11:50:00',
+        actorName: 'Suresh Nair',
+        actorRole: 'manager',
+        action: 'Manager Approved & Forwarded to Sales Team',
+        note: 'Technical scope verified for Reactor R-104 bypass.',
       },
       {
         id: 'tl-1b',
@@ -763,6 +853,10 @@ export const INITIAL_EXTRA_WORK_REQUESTS: ExtraWorkRequest[] = [
     gstAmount: 6048,
     totalAmount: 39648,
     status: 'customer_approved',
+    managerDecisionAt: '2026-12-12T16:00:00',
+    managerDecisionBy: 'Suresh Nair',
+    salesPricedAt: '2026-12-12T17:10:00',
+    salesPricedBy: 'Vikram Mehta',
     customerDecisionAt: '2026-12-13T10:15:00',
     customerDecisionBy: 'Anand Deshmukh',
     customerNotes: 'Approved on site. Please expedite invoice for this urgent valve delivery.',
@@ -775,6 +869,14 @@ export const INITIAL_EXTRA_WORK_REQUESTS: ExtraWorkRequest[] = [
         actorRole: 'field_engineer',
         action: 'Submitted Extra Work Request EWR-2026-002',
         note: '2 x Tri-Clamp Pneumatic Diaphragm Valves requested at Tank Farm.',
+      },
+      {
+        id: 'tl-2m',
+        timestamp: '2026-12-12T16:00:00',
+        actorName: 'Suresh Nair',
+        actorRole: 'manager',
+        action: 'Manager Approved & Forwarded to Sales Team',
+        note: 'Urgent valve replacement approved.',
       },
       {
         id: 'tl-3',
@@ -1503,6 +1605,30 @@ export const INITIAL_DOCUMENTS: DocumentFile[] = [
 
 export const INITIAL_NOTIFICATIONS: AppNotification[] = [
   {
+    id: 'notif-mgr-0',
+    title: 'Extra Work Pending Manager Approval (EWR-2026-005)',
+    message:
+      'Field Engineer Rajesh Kumar submitted 2 extra item(s) on NXP26098_APL4_UMS. Approve to forward to Sales Team for pricing.',
+    targetRoles: ['manager'],
+    type: 'extra_work_submitted',
+    linkPath: '/time-tracking/extra-work',
+    relatedId: 'ew-105',
+    createdAt: '2026-12-18T09:45:00',
+    readByRoles: [],
+  },
+  {
+    id: 'notif-wp-1',
+    title: 'Daily Work Progress Logged: NXMS26173_HNRSYS_PH',
+    message:
+      'Rajesh Kumar logged today’s progress (75% complete) with 2 site photos on Reactor Bay 3.',
+    targetRoles: ['manager'],
+    type: 'work_progress_logged',
+    linkPath: '/time-tracking/work-progress',
+    relatedId: 'wp-101',
+    createdAt: '2026-12-18T11:20:00',
+    readByRoles: [],
+  },
+  {
     id: 'notif-0',
     title: 'New Extra Work Request Pending Sales Pricing',
     message:
@@ -1821,5 +1947,143 @@ export const INITIAL_SALES_RETURNS: SalesReturnRecord[] = [
     status: 'Approved',
     refundStatus: 'Pending',
     amount: 18500,
+  },
+];
+
+const makeSitePhotoSvg = (title: string, subtitle: string, accent: string, bg: string) => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg}"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="800" height="520" fill="url(#g)"/><g opacity="0.16" stroke="#ffffff" stroke-width="1"><path d="M0 100H800M0 200H800M0 300H800M0 400H800M160 0V520M320 0V520M480 0V520M640 0V520"/></g><rect x="64" y="68" width="672" height="384" rx="18" fill="rgba(255,255,255,0.06)" stroke="${accent}" stroke-width="2"/><circle cx="155" cy="185" r="46" fill="${accent}" opacity="0.22"/><path d="M135 185h40M155 165v40" stroke="${accent}" stroke-width="5" stroke-linecap="round"/><rect x="230" y="145" width="440" height="18" rx="9" fill="rgba(255,255,255,0.88)"/><rect x="230" y="178" width="320" height="12" rx="6" fill="rgba(255,255,255,0.45)"/><rect x="112" y="275" width="576" height="120" rx="12" fill="rgba(15,23,42,0.65)" stroke="rgba(255,255,255,0.14)"/><text x="140" y="325" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700">${title}</text><text x="140" y="362" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="16">${subtitle}</text><rect x="570" y="88" width="140" height="30" rx="15" fill="${accent}"/><text x="640" y="108" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">SITE PHOTO</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+};
+
+export const INITIAL_WORK_PROGRESS: WorkProgressEntry[] = [
+  {
+    id: 'wp-101',
+    projectId: 'proj-1',
+    projectName: 'NXMS26173_HNRSYS_PH',
+    customerName: 'HONOUR SYNTHESIS PRIVATE LIMITED',
+    date: '2026-12-18',
+    taskTitle: 'SS316 Sensor Manifold Installation',
+    workCompleted:
+      'Completed orbital welding of SS316 inline pH sensor manifold on Synthesis Line 3, hydro-tested at 6 bar with zero leaks, and terminated HART signal cables inside local marshalling box.',
+    completionPercent: 75,
+    areaOrLocation: 'Unit-II Reactor Bay 3',
+    hoursSpent: 6.5,
+    blockers: 'Awaiting SCADA historian tag approval from plant QA for final loop check.',
+    images: [
+      {
+        id: 'wpi-1',
+        name: 'Reactor_R104_pH_Manifold_Welded.svg',
+        dataUrl: makeSitePhotoSvg(
+          'SS316 pH Sensor Manifold Installed',
+          'Reactor Bay 3 · Hydro-tested at 6 bar · Line 3',
+          '#18b277',
+          '#1e293b'
+        ),
+        sizeLabel: '148 KB',
+      },
+      {
+        id: 'wpi-2',
+        name: 'Marshalling_Cabinet_HART_Termination.svg',
+        dataUrl: makeSitePhotoSvg(
+          'HART Signal Cable Termination',
+          'Local Marshalling Box JB-03 · Ferruled & Tagged',
+          '#0ea5e9',
+          '#172554'
+        ),
+        sizeLabel: '132 KB',
+      },
+    ],
+    loggedById: 'user-field-1',
+    loggedByName: 'Rajesh Kumar',
+    createdAt: '2026-12-18T11:20:00',
+    status: 'Submitted',
+  },
+  {
+    id: 'wp-102',
+    projectId: 'proj-2',
+    projectName: 'NXP26099_IIL_UF',
+    customerName: 'INDIAN IMMUNOLOGICALS LIMITED',
+    date: '2026-12-17',
+    taskTitle: 'CIP Valve Interlock Wiring',
+    workCompleted:
+      'Installed 6 sanitary Tri-Clamp diaphragm valve positioners on UF Skid B, verified 24V DC solenoid actuation from PLC DO card, and updated loop folder.',
+    completionPercent: 68,
+    areaOrLocation: 'Bioprocess Block B · UF Skid',
+    hoursSpent: 7.0,
+    images: [
+      {
+        id: 'wpi-3',
+        name: 'UF_Skid_CIP_Valves_Mounted.svg',
+        dataUrl: makeSitePhotoSvg(
+          'UF Skid CIP Diaphragm Valves',
+          'Block B · 6 Pneumatic Positioners Actuated',
+          '#0891b2',
+          '#0f172a'
+        ),
+        sizeLabel: '164 KB',
+      },
+      {
+        id: 'wpi-4',
+        name: 'PLC_DO_Interlock_Loop_Check.svg',
+        dataUrl: makeSitePhotoSvg(
+          'PLC DO Card Loop Verification',
+          '24V DC Solenoid Interlock · Cold Test Passed',
+          '#8b5cf6',
+          '#1e1b4b'
+        ),
+        sizeLabel: '121 KB',
+      },
+      {
+        id: 'wpi-5',
+        name: 'TriClamp_Gasket_Torque_Log.svg',
+        dataUrl: makeSitePhotoSvg(
+          'Sanitary Tri-Clamp Assembly',
+          'EPDM Gaskets Torqued & Inspected',
+          '#f59e0b',
+          '#1c1917'
+        ),
+        sizeLabel: '119 KB',
+      },
+    ],
+    loggedById: 'user-field-1',
+    loggedByName: 'Rajesh Kumar',
+    createdAt: '2026-12-17T17:40:00',
+    status: 'Reviewed',
+    managerRemark: 'Clean valve alignment and loop check. Proceed with permeate flow meter installation once Sales pricing is approved.',
+    reviewedBy: 'Suresh Nair',
+    reviewedAt: '2026-12-17T19:05:00',
+  },
+  {
+    id: 'wp-103',
+    projectId: 'proj-4',
+    projectName: 'NXP26098_APL4_UMS',
+    customerName: 'APITORIA PHARMA PRIVATE LIMITED',
+    date: '2026-12-16',
+    taskTitle: 'Field Instrumentation Cabling',
+    workCompleted:
+      'Laid 180m armoured instrumentation tray across API Block 4 utility rack, glanded 14 pressure transmitters on chilled water header.',
+    completionPercent: 62,
+    areaOrLocation: 'API Block 4 Utility Rack',
+    hoursSpent: 8.0,
+    images: [
+      {
+        id: 'wpi-6',
+        name: 'Chilled_Water_Header_Transmitters.svg',
+        dataUrl: makeSitePhotoSvg(
+          'Chilled Water Header Transmitters',
+          'API Block 4 · 14 Pressure Transmitters Glanded',
+          '#10b981',
+          '#064e3b'
+        ),
+        sizeLabel: '154 KB',
+      },
+    ],
+    loggedById: 'user-field-1',
+    loggedByName: 'Rajesh Kumar',
+    createdAt: '2026-12-16T18:10:00',
+    status: 'Reviewed',
+    managerRemark: 'Good progress on Block 4 cabling. Keep track of extra nitrogen header air manifold request.',
+    reviewedBy: 'Suresh Nair',
+    reviewedAt: '2026-12-16T20:00:00',
   },
 ];

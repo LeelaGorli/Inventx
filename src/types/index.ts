@@ -1,4 +1,4 @@
-export type UserRole = 'field_engineer' | 'sales_team' | 'customer' | 'finance';
+export type UserRole = 'field_engineer' | 'manager' | 'sales_team' | 'customer' | 'finance';
 
 export interface DemoUser {
   id: string;
@@ -14,6 +14,8 @@ export interface DemoUser {
 }
 
 export type ExtraWorkStatus =
+  | 'pending_manager'
+  | 'manager_rejected'
   | 'pending_sales'
   | 'pending_customer'
   | 'customer_approved'
@@ -62,6 +64,9 @@ export interface ExtraWorkRequest {
   gstAmount: number;
   totalAmount: number;
   status: ExtraWorkStatus;
+  managerDecisionAt?: string;
+  managerDecisionBy?: string;
+  managerNotes?: string;
   salesPricedAt?: string;
   salesPricedBy?: string;
   salesNotes?: string;
@@ -120,6 +125,37 @@ export interface TimesheetEntry {
   billable: boolean;
   status: 'Logged' | 'Invoiced' | 'Approved';
   notes: string;
+}
+
+export interface WorkProgressImage {
+  id: string;
+  name: string;
+  dataUrl: string;
+  sizeLabel?: string;
+}
+
+export type WorkProgressStatus = 'Submitted' | 'Reviewed' | 'Needs Attention';
+
+export interface WorkProgressEntry {
+  id: string;
+  projectId: string;
+  projectName: string;
+  customerName: string;
+  date: string;
+  taskTitle: string;
+  workCompleted: string;
+  completionPercent: number;
+  areaOrLocation?: string;
+  hoursSpent?: number;
+  blockers?: string;
+  images: WorkProgressImage[];
+  loggedById: string;
+  loggedByName: string;
+  createdAt: string;
+  status: WorkProgressStatus;
+  managerRemark?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
 }
 
 export interface CatalogItem {
@@ -494,7 +530,13 @@ export interface AppNotification {
   message: string;
   targetRoles: UserRole[];
   targetCustomerId?: string;
-  type: 'extra_work_submitted' | 'extra_work_approved' | 'extra_work_rejected' | 'invoice_sent' | 'info';
+  type:
+    | 'extra_work_submitted'
+    | 'extra_work_approved'
+    | 'extra_work_rejected'
+    | 'invoice_sent'
+    | 'work_progress_logged'
+    | 'info';
   linkPath: string;
   relatedId?: string;
   createdAt: string;

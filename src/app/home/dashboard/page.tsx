@@ -52,6 +52,7 @@ export default function HomeDashboardPage() {
   }, [bills]);
 
   const isFieldEngineer = currentUser?.role === 'field_engineer';
+  const pendingManagerCount = extraWorkRequests.filter((r) => r.status === 'pending_manager').length;
   const pendingSalesCount = extraWorkRequests.filter((r) => r.status === 'pending_sales').length;
   const pendingCustomerCount = extraWorkRequests.filter((r) => r.status === 'pending_customer').length;
   const readyToInvoiceCount = extraWorkRequests.filter((r) => r.status === 'customer_approved').length;
@@ -131,13 +132,15 @@ export default function HomeDashboardPage() {
                   )}
                 </div>
                 <p className="text-sm font-semibold">
-                  {currentUser?.role === 'sales_team'
+                  {currentUser?.role === 'manager'
+                    ? `${pendingManagerCount} Extra Work Request(s) awaiting your Manager approval`
+                    : currentUser?.role === 'sales_team'
                     ? `${pendingSalesCount} Extra Work Request(s) awaiting your item pricing`
                     : currentUser?.role === 'customer'
                     ? `${pendingCustomerCount} Extra Work Request(s) awaiting your review & acceptance`
                     : currentUser?.role === 'finance'
                     ? `${readyToInvoiceCount} Customer-Approved Extra Work Request(s) ready for GST Invoicing`
-                    : `${pendingSalesCount} pending sales pricing · ${pendingCustomerCount} pending customer approval · ${readyToInvoiceCount} approved`}
+                    : `${pendingManagerCount} pending manager · ${pendingSalesCount} pending sales · ${pendingCustomerCount} pending customer`}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -323,7 +326,11 @@ export default function HomeDashboardPage() {
                         <div className="text-right shrink-0 space-y-1">
                           {!isFieldEngineer && (
                             <p className="text-xs font-bold text-slate-800">
-                              {req.status === 'pending_sales' ? 'Pending Pricing' : formatINR(req.totalAmount)}
+                              {req.status === 'pending_manager'
+                                ? 'Pending Manager'
+                                : req.status === 'pending_sales'
+                                ? 'Pending Pricing'
+                                : formatINR(req.totalAmount)}
                             </p>
                           )}
                           <ExtraWorkStatusBadge status={req.status} />
@@ -441,24 +448,32 @@ export default function HomeDashboardPage() {
                 },
                 {
                   title: '2. Field Engineer Adds Extra Work on Project',
-                  desc: 'Open Time Tracking -> Projects, pick any project and add Extra Work items & quantities (no amount inputs).',
+                  desc: 'Open Time Tracking -> Projects, pick any project and add Extra Work items & quantities (sent to Manager).',
                   done: true,
                   href: '/time-tracking/projects',
                 },
                 {
-                  title: '3. Sales Team Adds Item Amounts & Sends to Customer',
-                  desc: 'Switch to Sales Team role -> open pending Extra Work request -> add unit rates & send to Customer.',
-                  done: extraWorkRequests.some((r) => r.status !== 'pending_sales'),
+                  title: '3. Manager Approves & Routes to Sales Team',
+                  desc: 'Switch to Manager role -> review Field Engineer submission -> approve to forward to Sales Team.',
+                  done: extraWorkRequests.some((r) => r.status !== 'pending_manager'),
                   href: '/time-tracking/extra-work',
                 },
                 {
-                  title: '4. Customer Portal Accepts Extra Work',
+                  title: '4. Sales Team Adds Item Amounts & Sends to Customer',
+                  desc: 'Switch to Sales Team role -> open approved Extra Work request -> add unit rates & send to Customer.',
+                  done: extraWorkRequests.some(
+                    (r) => r.status !== 'pending_manager' && r.status !== 'pending_sales'
+                  ),
+                  href: '/time-tracking/extra-work',
+                },
+                {
+                  title: '5. Customer Portal Accepts Extra Work',
                   desc: 'Switch to Customer role from top bar -> review priced extra work request -> click Accept & Approve.',
                   done: extraWorkRequests.some((r) => r.status === 'customer_approved' || r.status === 'invoiced_sent'),
                   href: '/time-tracking/extra-work',
                 },
                 {
-                  title: '5. Finance Generates & Sends GST Invoice',
+                  title: '6. Finance Generates & Sends GST Invoice',
                   desc: 'Switch to Finance role -> click Generate Invoice & Send to Customer for the approved New Work / Delivery.',
                   done: extraWorkRequests.some((r) => r.status === 'invoiced_sent'),
                   href: '/sales/invoices',

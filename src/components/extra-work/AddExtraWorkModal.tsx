@@ -15,6 +15,8 @@ interface AddExtraWorkModalProps {
 export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraWorkModalProps) {
   const { projects, items, currentUser, submitExtraWorkRequest } = useAppStore();
   const isFieldEngineer = !currentUser || currentUser.role === 'field_engineer';
+  const isManager = currentUser?.role === 'manager';
+  const hidePricingFields = isFieldEngineer || isManager;
 
   const [projectId, setProjectId] = useState(defaultProjectId || projects[0]?.id || '');
   const [workType, setWorkType] = useState<WorkChangeType>('New Work');
@@ -138,7 +140,9 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
               <h2 className="text-sm font-semibold">Add Field Extra Work / Change Request</h2>
               <p className="text-[11px] text-slate-300">
                 {isFieldEngineer
-                  ? 'Add extra items or new deliveries requested on-site. Sales Team will add item amounts before sending to the customer.'
+                  ? 'Add extra items or new deliveries requested on-site. Project Manager will approve before Sales Team adds amounts.'
+                  : isManager
+                  ? 'Add extra items or new deliveries for the project. Sales Team will add item amounts before sending to the customer.'
                   : 'Add extra items or new deliveries requested by the customer on-site. Customer will be notified to accept before Finance invoices.'}
               </p>
             </div>
@@ -171,7 +175,7 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
               {selectedProject && (
                 <p className="text-[11px] text-slate-500 mt-1">
                   Customer: <strong className="text-slate-700">{selectedProject.customerName}</strong>
-                  {!isFieldEngineer && (
+                  {!hidePricingFields && (
                     <>
                       {' '}· Base Cost: {formatINR(selectedProject.rate)}
                     </>
@@ -263,7 +267,7 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
                     <th className="text-left px-3 py-2 w-24">Type</th>
                     <th className="text-right px-3 py-2 w-20">Qty</th>
                     <th className="text-left px-3 py-2 w-20">Unit</th>
-                    {!isFieldEngineer && (
+                    {!hidePricingFields && (
                       <>
                         <th className="text-right px-3 py-2 w-28">Rate (₹)</th>
                         <th className="text-right px-3 py-2 w-20">GST %</th>
@@ -364,7 +368,7 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
                             className="w-full h-8 px-2 text-xs border border-slate-200 rounded"
                           />
                         </td>
-                        {!isFieldEngineer && (
+                        {!hidePricingFields && (
                           <>
                             <td className="p-2">
                               <input
@@ -431,6 +435,15 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
               {isFieldEngineer ? (
                 <>
                   <p>
+                    &bull; Status becomes <strong className="text-cyan-700">Pending Manager Approval</strong>.
+                  </p>
+                  <p>
+                    &bull; <strong>Project Manager</strong> receives an alert to review &amp; approve, then it routes to <strong>Sales Team</strong> for pricing.
+                  </p>
+                </>
+              ) : isManager ? (
+                <>
+                  <p>
                     &bull; Status becomes <strong className="text-sky-700">Pending Sales Pricing</strong>.
                   </p>
                   <p>
@@ -448,7 +461,7 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
                 </>
               )}
             </div>
-            {isFieldEngineer ? (
+            {hidePricingFields ? (
               <div className="min-w-[200px] space-y-1.5 text-xs">
                 <div className="flex justify-between text-slate-600">
                   <span>Total Line Items</span>
@@ -492,7 +505,11 @@ export function AddExtraWorkModal({ open, onClose, defaultProjectId }: AddExtraW
               type="submit"
               className="px-5 py-2 text-xs font-semibold text-white bg-[#18b277] hover:bg-[#139b66] rounded-md shadow-xs cursor-pointer"
             >
-              {isFieldEngineer ? 'Submit to Sales Team' : 'Submit & Notify Customer'}
+              {isFieldEngineer
+                ? 'Submit to Manager for Approval'
+                : isManager
+                ? 'Approve & Send to Sales Team'
+                : 'Submit & Notify Customer'}
             </button>
           </div>
         </form>

@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   FileCheck2,
   Hammer,
@@ -34,9 +35,15 @@ export function ExtraWorkDetailContent({
   onOpenInvoiceGenerator,
   onOpenInvoicePreview,
 }: ExtraWorkDetailBodyProps) {
-  const { currentUser, items: catalogItems, salesPriceExtraWorkRequest, customerDecisionExtraWork } =
-    useAppStore();
+  const {
+    currentUser,
+    items: catalogItems,
+    managerDecisionExtraWork,
+    salesPriceExtraWorkRequest,
+    customerDecisionExtraWork,
+  } = useAppStore();
 
+  const [managerNote, setManagerNote] = useState('');
   const [decisionNote, setDecisionNote] = useState('');
   const [salesNotes, setSalesNotes] = useState('');
   const [pricingRows, setPricingRows] = useState<
@@ -48,9 +55,11 @@ export function ExtraWorkDetailContent({
   );
 
   const isFieldEngineer = currentUser?.role === 'field_engineer';
+  const canManagerAct = currentUser?.role === 'manager' && request.status === 'pending_manager';
   const canSalesPrice = currentUser?.role === 'sales_team' && request.status === 'pending_sales';
   const canCustomerAct = currentUser?.role === 'customer' && request.status === 'pending_customer';
   const canFinanceInvoice = currentUser?.role === 'finance' && request.status === 'customer_approved';
+  const isUnpriced = request.status === 'pending_manager' || request.status === 'manager_rejected' || request.status === 'pending_sales';
 
   const pricedItemsPreview = useMemo(() => {
     return request.items.map((it) => {
@@ -69,22 +78,37 @@ export function ExtraWorkDetailContent({
   );
 
   const stepIndex =
-    request.status === 'pending_sales'
+    request.status === 'pending_manager'
       ? 1
-      : request.status === 'pending_customer'
+      : request.status === 'manager_rejected'
+      ? 1
+      : request.status === 'pending_sales'
       ? 2
-      : request.status === 'customer_approved'
+      : request.status === 'pending_customer'
       ? 3
+      : request.status === 'customer_approved'
+      ? 4
       : request.status === 'invoiced_sent'
-      ? 5
-      : 2;
+      ? 6
+      : 3;
 
   const steps = [
     { label: 'Field Submitted', sub: request.requestedByName, done: true },
     {
+      label: request.status === 'manager_rejected' ? 'Manager Declined' : 'Manager Approval',
+      sub: request.managerDecisionBy || 'Awaiting Manager',
+      done:
+        request.status !== 'pending_manager' &&
+        request.status !== 'manager_rejected',
+      rejected: request.status === 'manager_rejected',
+    },
+    {
       label: 'Sales Pricing',
       sub: request.salesPricedBy || 'Awaiting Sales Team',
-      done: request.status !== 'pending_sales',
+      done:
+        request.status !== 'pending_manager' &&
+        request.status !== 'manager_rejected' &&
+        request.status !== 'pending_sales',
     },
     {
       label: request.status === 'customer_rejected' ? 'Customer Declined' : 'Customer Approval',
@@ -133,9 +157,9 @@ export function ExtraWorkDetailContent({
 
   return (
     <div className="space-y-5">
-      {/* 5-Step Workflow Progress Bar */}
+      {/* 6-Step Workflow Progress Bar */}
       <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {steps.map((s, idx) => (
             <div key={idx} className="flex items-start gap-2.5">
               <div
@@ -176,7 +200,26 @@ export function ExtraWorkDetailContent({
         </div>
 
         <div className="border border-slate-200 rounded-lg p-3.5 space-y-1.5 bg-white">
-          <p className="text-[11px] font-semibold uppercase text-slate-400">Sales, Approval &amp; Billing Status</p>
+          <p className="text-[11px] font-semibold uppercase text-slate-400">Manager, Sales &amp; Billing Status</p>
+          {request.status === 'pending_manager' ? (
+            <p className="text-cyan-700 font-medium">
+              <ClipboardCheck className="w-3.5 h-3.5 inline mr-1.5" />
+              Waiting for Project Manager review &amp; approval before routing to Sales Team.
+            </p>
+          ) : request.status === 'manager_rejected' ? (
+            <p className="text-rose-700 font-medium">
+              <ThumbsDown className="w-3.5 h-3.5 inline mr-1.5" />
+              Declined by Manager <strong>{request.managerDecisionBy}</strong>
+              {request.managerNotes ? `: "${request.managerNotes}"` : ''}
+            </p>
+          ) : request.managerDecisionBy ? (
+            <p className="text-slate-700">
+              <ClipboardCheck className="w-3.5 h-3.5 inline mr-1.5 text-cyan-600" />
+              Manager Approved by <strong>{request.managerDecisionBy}</strong>
+              {request.managerDecisionAt ? ` (${formatDateTime(request.managerDecisionAt)})` : ''}
+            </p>
+          ) : null}
+
           {request.status === 'pending_sales' ? (
             <p className="text-sky-700 font-medium">
               <Tag className="w-3.5 h-3.5 inline mr-1.5" />
@@ -197,7 +240,7 @@ export function ExtraWorkDetailContent({
               <strong>{request.customerDecisionBy}</strong> ({formatDateTime(request.customerDecisionAt)})
             </p>
           ) : (
-            request.status !== 'pending_sales' && (
+            !isUnpriced && (
               <p className="text-amber-700 font-medium">
                 <Clock className="w-3.5 h-3.5 inline mr-1.5" />
                 Waiting for Customer review and acceptance.
@@ -239,6 +282,58 @@ export function ExtraWorkDetailContent({
           )}
         </div>
       </div>
+
+      {/* MANAGER APPROVAL ACTION PANEL (when status === 'pending_manager') */}
+      {canManagerAct && (
+        <div className="bg-cyan-50/80 border border-cyan-200 rounded-xl p-4 space-y-3">
+          <div>
+            <h4 className="text-xs font-bold text-cyan-950 flex items-center gap-1.5">
+              <ClipboardCheck className="w-4 h-4 text-cyan-700" />
+              Manager Action Required: Approve or Decline Field Extra Work
+            </h4>
+            <p className="text-[11px] text-cyan-800 mt-0.5">
+              Verify technical scope &amp; item quantities submitted by {request.requestedByName}. Approving will immediately route this request to the <strong>Sales Team</strong> for commercial pricing.
+            </p>
+          </div>
+          <textarea
+            rows={2}
+            value={managerNote}
+            onChange={(e) => setManagerNote(e.target.value)}
+            placeholder="Optional manager technical remarks or instructions for Sales Team / Field Engineer..."
+            className="w-full p-2.5 text-xs bg-white border border-cyan-200 rounded-md focus:outline-none focus:border-cyan-500"
+          />
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                managerDecisionExtraWork(
+                  request.id,
+                  false,
+                  managerNote || 'Please verify quantities & site scope before resubmitting.'
+                );
+                onClose?.();
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+            >
+              <ThumbsDown className="w-3.5 h-3.5" /> Decline / Return to Field
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                managerDecisionExtraWork(
+                  request.id,
+                  true,
+                  managerNote || 'Technical scope approved. Forwarded to Sales Team for pricing.'
+                );
+                onClose?.();
+              }}
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-md bg-[#18b277] hover:bg-[#139b66] text-white text-xs font-semibold shadow-xs cursor-pointer"
+            >
+              <ThumbsUp className="w-3.5 h-3.5" /> Approve &amp; Redirect to Sales Team
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* SALES TEAM PRICING FORM (when status === 'pending_sales') */}
       {canSalesPrice ? (
@@ -416,11 +511,11 @@ export function ExtraWorkDetailContent({
                   {!isFieldEngineer && (
                     <>
                       <td className="px-3 py-2.5 text-right">
-                        {request.status === 'pending_sales' && item.rate === 0 ? 'Pending' : formatINR(item.rate)}
+                        {isUnpriced && item.rate === 0 ? 'Pending' : formatINR(item.rate)}
                       </td>
                       <td className="px-3 py-2.5 text-right">{item.gstPercent}%</td>
                       <td className="px-3 py-2.5 text-right font-semibold text-slate-800">
-                        {request.status === 'pending_sales' && item.rate === 0
+                        {isUnpriced && item.rate === 0
                           ? 'Pending'
                           : formatINR(item.quantity * item.rate)}
                       </td>
@@ -448,19 +543,31 @@ export function ExtraWorkDetailContent({
                 <div className="flex justify-between text-slate-600">
                   <span>Subtotal</span>
                   <span>
-                    {request.status === 'pending_sales' ? 'Awaiting Sales' : formatINR(request.subtotal)}
+                    {request.status === 'pending_manager'
+                      ? 'Awaiting Manager'
+                      : request.status === 'pending_sales'
+                      ? 'Awaiting Sales'
+                      : formatINR(request.subtotal)}
                   </span>
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>GST (CGST + SGST)</span>
                   <span>
-                    {request.status === 'pending_sales' ? 'Awaiting Sales' : formatINR(request.gstAmount)}
+                    {request.status === 'pending_manager'
+                      ? 'Awaiting Manager'
+                      : request.status === 'pending_sales'
+                      ? 'Awaiting Sales'
+                      : formatINR(request.gstAmount)}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm font-bold text-slate-900 pt-1 border-t border-slate-200">
                   <span>Total Change Value</span>
                   <span className="text-[#18b277]">
-                    {request.status === 'pending_sales' ? 'Pending Sales' : formatINR(request.totalAmount)}
+                    {request.status === 'pending_manager'
+                      ? 'Pending Manager'
+                      : request.status === 'pending_sales'
+                      ? 'Pending Sales'
+                      : formatINR(request.totalAmount)}
                   </span>
                 </div>
               </div>

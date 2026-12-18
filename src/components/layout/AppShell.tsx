@@ -12,6 +12,7 @@ import {
   Boxes,
   Building2,
   Calendar,
+  Camera,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -118,6 +119,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const pendingExtraCount = useMemo(() => {
     if (!currentUser) return 0;
+    if (currentUser.role === 'manager') {
+      return extraWorkRequests.filter((r) => r.status === 'pending_manager').length;
+    }
     if (currentUser.role === 'sales_team') {
       return extraWorkRequests.filter((r) => r.status === 'pending_sales').length;
     }
@@ -127,7 +131,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (currentUser.role === 'finance') {
       return extraWorkRequests.filter((r) => r.status === 'customer_approved').length;
     }
-    return extraWorkRequests.filter((r) => r.status === 'pending_sales' || r.status === 'pending_customer').length;
+    return extraWorkRequests.filter(
+      (r) => r.status === 'pending_manager' || r.status === 'pending_sales' || r.status === 'pending_customer'
+    ).length;
   }, [currentUser, extraWorkRequests]);
 
   const navItems: NavItem[] = useMemo(
@@ -137,13 +143,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         label: 'Home',
         href: '/home/dashboard',
         icon: Home,
-        roles: ['finance', 'sales_team', 'field_engineer', 'customer'],
+        roles: ['finance', 'manager', 'sales_team', 'field_engineer', 'customer'],
       },
       {
         key: 'items',
         label: 'Items',
         icon: Package,
-        roles: ['finance', 'sales_team', 'field_engineer'],
+        roles: ['finance', 'manager', 'sales_team', 'field_engineer'],
         children: [
           {
             label: 'Items',
@@ -169,7 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         key: 'inventory',
         label: 'Inventory',
         icon: Boxes,
-        roles: ['finance', 'sales_team', 'field_engineer'],
+        roles: ['finance', 'manager', 'sales_team', 'field_engineer'],
         children: [
           {
             label: 'Assemblies',
@@ -221,7 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         key: 'sales',
         label: 'Sales',
         icon: ShoppingCart,
-        roles: ['finance', 'sales_team', 'field_engineer', 'customer'],
+        roles: ['finance', 'manager', 'sales_team', 'field_engineer', 'customer'],
         children:
           currentUser?.role === 'customer'
             ? [
@@ -288,7 +294,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         key: 'time-tracking',
         label: 'Time Tracking',
         icon: Clock,
-        roles: ['finance', 'sales_team', 'field_engineer', 'customer'],
+        roles: ['finance', 'manager', 'sales_team', 'field_engineer', 'customer'],
         children: [
           {
             label: 'Projects',
@@ -297,11 +303,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             quickAddHref: '/time-tracking/projects?new=1',
           },
           ...(currentUser?.role !== 'customer'
-            ? [{ label: 'Timesheet', href: '/time-tracking/timesheet' }]
+            ? [
+                { label: 'Timesheet', href: '/time-tracking/timesheet' },
+                { label: 'Work Progress', href: '/time-tracking/work-progress' },
+              ]
             : []),
           {
             label:
               currentUser?.role === 'customer'
+                ? 'Extra Work Approvals'
+                : currentUser?.role === 'manager'
                 ? 'Extra Work Approvals'
                 : currentUser?.role === 'sales_team'
                 ? 'Extra Work Pricing'
@@ -346,14 +357,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         label: 'Reports',
         href: '/reports',
         icon: BarChart3,
-        roles: ['finance', 'sales_team', 'field_engineer'],
+        roles: ['finance', 'manager', 'sales_team', 'field_engineer'],
       },
       {
         key: 'documents',
         label: 'Documents',
         href: '/documents',
         icon: FolderOpen,
-        roles: ['finance', 'sales_team', 'field_engineer', 'customer'],
+        roles: ['finance', 'manager', 'sales_team', 'field_engineer', 'customer'],
       },
       {
         key: 'custom-modules',
@@ -737,11 +748,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {/* Quick Demo Role Switcher Pill */}
               <div className="hidden lg:flex items-center bg-white border border-slate-200 rounded-md p-0.5 text-[11px]">
                 <span className="px-2 text-slate-400 font-medium">Demo Role:</span>
-                {(['field_engineer', 'sales_team', 'customer', 'finance'] as UserRole[]).map((role) => {
+                {(['field_engineer', 'manager', 'sales_team', 'customer', 'finance'] as UserRole[]).map((role) => {
                   const active = currentUser.role === role;
                   const label =
                     role === 'field_engineer'
                       ? 'Field Engineer'
+                      : role === 'manager'
+                      ? 'Manager'
                       : role === 'sales_team'
                       ? 'Sales Team'
                       : role === 'customer'
@@ -753,13 +766,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       type="button"
                       onClick={() => {
                         loginAsRole(role);
-                        if (role === 'customer' || role === 'sales_team') {
+                        if (role === 'customer' || role === 'sales_team' || role === 'manager') {
                           router.push('/time-tracking/extra-work');
                         } else if (role === 'field_engineer') {
                           router.push('/time-tracking/projects');
                         }
                       }}
-                      className={`px-2.5 py-1 rounded transition cursor-pointer font-medium ${
+                      className={`px-2 py-1 rounded transition cursor-pointer font-medium whitespace-nowrap ${
                         active ? 'bg-[#1e233a] text-white' : 'text-slate-600 hover:bg-slate-100'
                       }`}
                     >
@@ -797,6 +810,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       className="flex items-center gap-2 px-3 py-2 hover:bg-emerald-50 text-emerald-700 font-medium"
                     >
                       <Hammer className="w-3.5 h-3.5" /> Add Extra Work Request
+                    </Link>
+                    <Link
+                      href="/time-tracking/work-progress"
+                      onClick={() => setQuickCreateOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2 hover:bg-cyan-50 text-cyan-700 font-medium"
+                    >
+                      <Camera className="w-3.5 h-3.5" /> Log Work Progress
                     </Link>
                     <Link
                       href="/items/new"
@@ -951,11 +971,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 shrink-0 mr-1">
               Role:
             </span>
-            {(['field_engineer', 'sales_team', 'customer', 'finance'] as UserRole[]).map((role) => {
+            {(['field_engineer', 'manager', 'sales_team', 'customer', 'finance'] as UserRole[]).map((role) => {
               const active = currentUser.role === role;
               const label =
                 role === 'field_engineer'
                   ? 'Field Engineer'
+                  : role === 'manager'
+                  ? 'Manager'
                   : role === 'sales_team'
                   ? 'Sales Team'
                   : role === 'customer'
@@ -967,7 +989,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => {
                     loginAsRole(role);
-                    if (role === 'customer' || role === 'sales_team') {
+                    if (role === 'customer' || role === 'sales_team' || role === 'manager') {
                       router.push('/time-tracking/extra-work');
                     } else if (role === 'field_engineer') {
                       router.push('/time-tracking/projects');
@@ -1108,7 +1130,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {credModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden">
             <div className="px-5 py-4 bg-[#1e233a] text-white flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold">Demo Credentials &amp; End-to-End Extra Work Flow</h3>
@@ -1125,7 +1147,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <div className="p-5 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 {DEMO_USERS.map((u) => (
                   <div
                     key={u.id}
@@ -1168,10 +1190,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-3.5 text-xs text-blue-900 space-y-1">
                 <p className="font-semibold">Live Extra Work Demo Workflow:</p>
-                <p>1. <strong>Field Engineer</strong> opens a Project &rarr; clicks <em>Add Extra Work</em> &rarr; adds items &amp; quantities (no amount input) &amp; submits to Sales Team.</p>
-                <p>2. <strong>Sales Team</strong> gets notified &rarr; adds unit rate / amount for each extra item &amp; forwards to Customer.</p>
-                <p>3. <strong>Customer</strong> gets notified &rarr; reviews priced items &amp; clicks <em>Accept &amp; Approve</em>.</p>
-                <p>4. <strong>Finance Team</strong> gets notified &rarr; clicks <em>Generate Invoice &amp; Send to Customer</em> &rarr; GST Tax Invoice is delivered.</p>
+                <p>1. <strong>Field Engineer</strong> opens a Project &rarr; clicks <em>Add Extra Work</em> &rarr; adds items &amp; quantities (no amount input) &amp; submits to Manager.</p>
+                <p>2. <strong>Project Manager</strong> gets notified &rarr; reviews technical scope &amp; clicks <em>Approve &amp; Forward to Sales Team</em> (and can also inspect daily <em>Work Progress</em> photos).</p>
+                <p>3. <strong>Sales Team</strong> gets notified &rarr; adds unit rate / amount for each extra item &amp; forwards to Customer.</p>
+                <p>4. <strong>Customer</strong> gets notified &rarr; reviews priced items &amp; clicks <em>Accept &amp; Approve</em>.</p>
+                <p>5. <strong>Finance Team</strong> gets notified &rarr; clicks <em>Generate Invoice &amp; Send to Customer</em> &rarr; GST Tax Invoice is delivered.</p>
               </div>
             </div>
           </div>

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   FileText,
   Hammer,
@@ -31,6 +32,7 @@ export default function ExtraWorkHubPage() {
     currentUser,
     customerDemoScope,
     setCustomerDemoScope,
+    managerDecisionExtraWork,
     customerDecisionExtraWork,
   } = useAppStore();
 
@@ -68,6 +70,8 @@ export default function ExtraWorkHubPage() {
         : extraWorkRequests;
     return {
       all: base.length,
+      pending_manager: base.filter((r) => r.status === 'pending_manager').length,
+      manager_rejected: base.filter((r) => r.status === 'manager_rejected').length,
       pending_sales: base.filter((r) => r.status === 'pending_sales').length,
       pending_customer: base.filter((r) => r.status === 'pending_customer').length,
       customer_approved: base.filter((r) => r.status === 'customer_approved').length,
@@ -88,6 +92,8 @@ export default function ExtraWorkHubPage() {
 
   const filterLabelMap: Record<'all' | ExtraWorkStatus, string> = {
     all: 'All Requests',
+    pending_manager: 'Pending Manager Approval',
+    manager_rejected: 'Declined by Manager',
     pending_sales: 'Pending Sales Pricing',
     pending_customer: 'Pending Customer Approval',
     customer_approved: 'Approved — Ready to Invoice',
@@ -108,12 +114,14 @@ export default function ExtraWorkHubPage() {
           <h1 className="text-[17px] font-bold text-slate-900">
             {currentUser?.role === 'customer'
               ? 'Extra Work & Delivery Approvals'
+              : currentUser?.role === 'manager'
+              ? 'Manager Extra Work Approval Queue'
               : currentUser?.role === 'sales_team'
               ? 'Extra Work Commercial Pricing Queue'
               : 'Field Extra Work & Change Request Center'}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Field Engineer adds extra items &rarr; Sales Team adds item amounts &rarr; Customer accepts &rarr; Finance generates GST Invoice &amp; sends to Customer.
+            Field Engineer adds extra items &rarr; Manager approves &rarr; Sales Team adds item amounts &rarr; Customer accepts &rarr; Finance generates GST Invoice.
           </p>
         </div>
 
@@ -154,8 +162,29 @@ export default function ExtraWorkHubPage() {
       </div>
 
       <div className="p-5 md:p-6 space-y-5 max-w-[1380px] mx-auto">
-        {/* 4-Stage Process KPI Pipeline */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* 5-Stage Process KPI Pipeline */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <button
+            type="button"
+            onClick={() => setStatusFilter('pending_manager')}
+            className={`text-left p-4 rounded-xl border transition cursor-pointer ${
+              statusFilter === 'pending_manager'
+                ? 'bg-cyan-50 border-cyan-400 shadow-xs'
+                : 'bg-white border-slate-200 hover:border-cyan-300'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase text-cyan-700">
+                Stage 1 · Manager Approval
+              </span>
+              <ClipboardCheck className="w-4 h-4 text-cyan-600" />
+            </div>
+            <p className="text-2xl font-bold text-slate-900 mt-1">{counts.pending_manager}</p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Submitted by Field Engineer, awaiting Manager sign-off
+            </p>
+          </button>
+
           <button
             type="button"
             onClick={() => setStatusFilter('pending_sales')}
@@ -167,13 +196,13 @@ export default function ExtraWorkHubPage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase text-sky-700">
-                Stage 1 · Pending Sales Pricing
+                Stage 2 · Sales Pricing
               </span>
               <Tag className="w-4 h-4 text-sky-600" />
             </div>
             <p className="text-2xl font-bold text-slate-900 mt-1">{counts.pending_sales}</p>
             <p className="text-xs text-slate-500 mt-0.5">
-              Items submitted by Field Engineer, awaiting Sales Team rates
+              Manager approved, awaiting Sales Team item rates
             </p>
           </button>
 
@@ -188,7 +217,7 @@ export default function ExtraWorkHubPage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase text-amber-700">
-                Stage 2 · Awaiting Customer
+                Stage 3 · Awaiting Customer
               </span>
               <Clock className="w-4 h-4 text-amber-600" />
             </div>
@@ -209,7 +238,7 @@ export default function ExtraWorkHubPage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase text-indigo-700">
-                Stage 3 · Ready for Finance
+                Stage 4 · Ready for Finance
               </span>
               <UserCheck className="w-4 h-4 text-indigo-600" />
             </div>
@@ -230,7 +259,7 @@ export default function ExtraWorkHubPage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase text-emerald-700">
-                Stage 4 · Invoiced &amp; Sent
+                Stage 5 · Invoiced &amp; Sent
               </span>
               <CheckCircle2 className="w-4 h-4 text-[#18b277]" />
             </div>
@@ -246,11 +275,15 @@ export default function ExtraWorkHubPage() {
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {[
               { key: 'all', label: `All (${counts.all})` },
+              { key: 'pending_manager', label: `Pending Manager (${counts.pending_manager})` },
               { key: 'pending_sales', label: `Pending Sales (${counts.pending_sales})` },
               { key: 'pending_customer', label: `Pending Customer (${counts.pending_customer})` },
               { key: 'customer_approved', label: `Ready to Invoice (${counts.customer_approved})` },
               { key: 'invoiced_sent', label: `Invoiced & Sent (${counts.invoiced_sent})` },
-              { key: 'customer_rejected', label: `Declined (${counts.customer_rejected})` },
+              {
+                key: 'customer_rejected',
+                label: `Declined (${counts.customer_rejected + counts.manager_rejected})`,
+              },
             ].map((pill) => (
               <button
                 key={pill.key}
@@ -327,7 +360,11 @@ export default function ExtraWorkHubPage() {
                     >
                       {!isFieldEngineer && (
                         <div className="lg:text-right">
-                          {req.status === 'pending_sales' ? (
+                          {req.status === 'pending_manager' ? (
+                            <p className="text-xs font-semibold text-cyan-700">Awaiting Manager Approval</p>
+                          ) : req.status === 'manager_rejected' ? (
+                            <p className="text-xs font-semibold text-rose-700">Declined by Manager</p>
+                          ) : req.status === 'pending_sales' ? (
                             <p className="text-xs font-semibold text-sky-700">Awaiting Sales Pricing</p>
                           ) : (
                             <>
@@ -346,10 +383,29 @@ export default function ExtraWorkHubPage() {
                           onClick={() => setSelectedReqId(req.id)}
                           className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
                         >
-                          {currentUser?.role === 'sales_team' && req.status === 'pending_sales'
+                          {currentUser?.role === 'manager' && req.status === 'pending_manager'
+                            ? 'Review & Approve'
+                            : currentUser?.role === 'sales_team' && req.status === 'pending_sales'
                             ? 'Add Pricing & Send'
                             : 'View Items & Timeline'}
                         </button>
+
+                        {/* MANAGER QUICK APPROVE -> REDIRECT TO SALES TEAM */}
+                        {currentUser?.role === 'manager' && req.status === 'pending_manager' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              managerDecisionExtraWork(
+                                req.id,
+                                true,
+                                'Approved by Project Manager. Routed to Sales Team for pricing.'
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#18b277] hover:bg-[#139b66] text-white text-xs font-semibold shadow-xs cursor-pointer"
+                          >
+                            <ThumbsUp className="w-3.5 h-3.5" /> Approve &rarr; Sales Team
+                          </button>
+                        )}
 
                         {/* CUSTOMER QUICK ACCEPT */}
                         {currentUser?.role === 'customer' && req.status === 'pending_customer' && (
@@ -420,13 +476,15 @@ export default function ExtraWorkHubPage() {
             title: r.requestNumber,
             rightPrimary: isFieldEngineer
               ? `${r.items.length} item(s) · ${qtySum} qty`
-              : r.status === 'pending_sales'
+              : r.status === 'pending_manager' || r.status === 'pending_sales' || r.status === 'manager_rejected'
               ? 'Unpriced'
               : formatINR(r.totalAmount),
             statusText: r.status.replace('_', ' ').toUpperCase(),
             statusTone:
               r.status === 'invoiced_sent'
                 ? 'emerald'
+                : r.status === 'pending_manager'
+                ? 'sky'
                 : r.status === 'pending_sales'
                 ? 'sky'
                 : r.status === 'pending_customer'

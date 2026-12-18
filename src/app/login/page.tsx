@@ -30,7 +30,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (hydrated && currentUser) {
-      if (currentUser.role === 'customer' || currentUser.role === 'sales_team') {
+      if (currentUser.role === 'customer' || currentUser.role === 'sales_team' || currentUser.role === 'manager') {
         router.replace('/time-tracking/extra-work');
       } else if (currentUser.role === 'field_engineer') {
         router.replace('/time-tracking/projects');
@@ -49,7 +49,7 @@ export default function LoginPage() {
       return;
     }
     const matched = DEMO_USERS.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (matched?.role === 'customer' || matched?.role === 'sales_team') {
+    if (matched?.role === 'customer' || matched?.role === 'sales_team' || matched?.role === 'manager') {
       router.push('/time-tracking/extra-work');
     } else if (matched?.role === 'field_engineer') {
       router.push('/time-tracking/projects');
@@ -60,7 +60,7 @@ export default function LoginPage() {
 
   const handleQuickLogin = (role: UserRole) => {
     loginAsRole(role);
-    if (role === 'customer' || role === 'sales_team') {
+    if (role === 'customer' || role === 'sales_team' || role === 'manager') {
       router.push('/time-tracking/extra-work');
     } else if (role === 'field_engineer') {
       router.push('/time-tracking/projects');
@@ -72,11 +72,15 @@ export default function LoginPage() {
   const roleMeta: Record<UserRole, { icon: React.ComponentType<{ className?: string }>; desc: string }> = {
     field_engineer: {
       icon: Hammer,
-      desc: 'Site execution, Timesheets & Add Extra Work items/quantities (sent to Sales Team).',
+      desc: 'Site execution, Daily Work Progress + photos, & Add Extra Work items (sent to Manager).',
+    },
+    manager: {
+      icon: ClipboardCheck,
+      desc: 'Approve Field Extra Work requests (routes to Sales Team) & view daily project Work Progress.',
     },
     sales_team: {
       icon: Tag,
-      desc: 'Review Field Engineer extra items, add unit rates/amounts & forward to Customer.',
+      desc: 'Review Manager-approved extra items, add unit rates/amounts & forward to Customer.',
     },
     customer: {
       icon: UserCheck,
@@ -243,24 +247,28 @@ export default function LoginPage() {
               <ClipboardCheck className="w-4 h-4 text-[#18b277]" />
               New Field Extra Work &rarr; Approval &rarr; Invoicing Process
             </p>
-            <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] text-slate-600">
+            <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-[11px] text-slate-600">
               <div className="p-2 rounded-lg bg-sky-50 border border-sky-100">
                 <p className="font-semibold text-sky-900">1. Field Engineer</p>
-                <p className="mt-0.5">Adds extra items &amp; quantities on-site (no pricing inputs).</p>
+                <p className="mt-0.5">Adds extra items &amp; quantities on-site &rarr; sends to Manager.</p>
+              </div>
+              <div className="p-2 rounded-lg bg-cyan-50 border border-cyan-100">
+                <p className="font-semibold text-cyan-900">2. Manager</p>
+                <p className="mt-0.5">Approves technical scope &rarr; routes to Sales Team.</p>
               </div>
               <div className="p-2 rounded-lg bg-amber-50 border border-amber-100">
-                <p className="font-semibold text-amber-900">2. Sales Team</p>
+                <p className="font-semibold text-amber-900">3. Sales Team</p>
                 <p className="mt-0.5">Adds unit rates &amp; amounts, then forwards to Customer.</p>
               </div>
               <div className="p-2 rounded-lg bg-violet-50 border border-violet-100">
-                <p className="font-semibold text-violet-900">3. Customer Accepts</p>
+                <p className="font-semibold text-violet-900">4. Customer Accepts</p>
                 <p className="mt-0.5">Customer reviews cost &amp; approves. Finance gets notified.</p>
               </div>
               <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100">
                 <p className="font-semibold text-emerald-900 flex items-center gap-1">
-                  4. Finance Invoices <CheckCircle2 className="w-3 h-3" />
+                  5. Finance Invoices <CheckCircle2 className="w-3 h-3" />
                 </p>
-                <p className="mt-0.5">Generates GST Invoice for New Work/Delivery &amp; sends to Customer.</p>
+                <p className="mt-0.5">Generates GST Invoice &amp; sends to Customer.</p>
               </div>
             </div>
           </div>

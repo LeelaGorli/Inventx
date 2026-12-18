@@ -39,6 +39,9 @@ import {
   UserRole,
   Vendor,
   WorkChangeType,
+  WorkProgressEntry,
+  WorkProgressImage,
+  WorkProgressStatus,
 } from '@/types';
 import {
   DEMO_USERS,
@@ -73,6 +76,7 @@ import {
   INITIAL_TIMESHEETS,
   INITIAL_TRANSFER_ORDERS,
   INITIAL_VENDORS,
+  INITIAL_WORK_PROGRESS,
 } from '@/data/seedData';
 import { calculateGstTotals, formatINR } from '@/lib/format';
 
@@ -118,6 +122,7 @@ interface PersistedData {
   salesReturns: SalesReturnRecord[];
   documents: DocumentFile[];
   notifications: AppNotification[];
+  workProgress: WorkProgressEntry[];
 }
 
 function getInitialPersistedData(): PersistedData {
@@ -153,6 +158,7 @@ function getInitialPersistedData(): PersistedData {
     salesReturns: INITIAL_SALES_RETURNS,
     documents: INITIAL_DOCUMENTS,
     notifications: INITIAL_NOTIFICATIONS,
+    workProgress: INITIAL_WORK_PROGRESS,
   };
 }
 
@@ -163,6 +169,18 @@ export interface SubmitExtraWorkPayload {
   workType: WorkChangeType;
   items: Omit<ExtraWorkItem, 'id'>[];
   attachmentNames?: string[];
+}
+
+export interface AddWorkProgressPayload {
+  projectId: string;
+  date: string;
+  taskTitle: string;
+  workCompleted: string;
+  completionPercent: number;
+  areaOrLocation?: string;
+  hoursSpent?: number;
+  blockers?: string;
+  images: WorkProgressImage[];
 }
 
 export interface GenerateInvoiceFromExtraWorkPayload {
@@ -196,6 +214,7 @@ interface AppStoreContextValue extends PersistedData {
   stopAndLogTimer: (notes?: string) => void;
   // Extra Work Workflow
   submitExtraWorkRequest: (payload: SubmitExtraWorkPayload) => ExtraWorkRequest | null;
+  managerDecisionExtraWork: (requestId: string, approved: boolean, notes?: string) => void;
   salesPriceExtraWorkRequest: (
     requestId: string,
     pricedItems: { id: string; rate: number; gstPercent: number }[],
@@ -203,6 +222,9 @@ interface AppStoreContextValue extends PersistedData {
   ) => void;
   customerDecisionExtraWork: (requestId: string, approved: boolean, notes: string) => void;
   generateAndSendExtraWorkInvoice: (payload: GenerateInvoiceFromExtraWorkPayload) => Invoice | null;
+  // Work Progress
+  addWorkProgress: (payload: AddWorkProgressPayload) => WorkProgressEntry | null;
+  reviewWorkProgress: (entryId: string, status: WorkProgressStatus, remark?: string) => void;
   // Projects & Timesheets
   addProject: (proj: Omit<Project, 'id' | 'tasks' | 'loggedHours'>) => Project;
   addTimesheet: (entry: Omit<TimesheetEntry, 'id'>) => void;
@@ -455,27 +477,34 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [activeTimer, currentUser?.name, data.projects, pushToast]
   );
 
-  // Extra Work Step 1: Field Engineer submits extra work items (without amounts -> goes to Sales Team)
+  // Extra Work Step 1: Field Engineer submits extra work items (without amounts -> goes to Manager first)
   const submitExtraWorkRequest = useCallback(
     (payload: SubmitExtraWorkPayload): ExtraWorkRequest | null => {
       const project = data.projects.find((p) => p.id === payload.projectId);
       if (!project) return null;
 
       const isFieldEngineer = !currentUser || currentUser.role === 'field_engineer';
+      const isManager = currentUser?.role === 'manager';
+      const needsPricingLater = isFieldEngineer || isManager;
+
       const normalizedItems = payload.items.map((item, idx) => ({
         ...item,
         id: `ewi-${Date.now()}-${idx}`,
-        rate: isFieldEngineer ? 0 : item.rate,
+        rate: needsPricingLater ? 0 : item.rate,
       }));
 
-      const totals = isFieldEngineer
+      const totals = needsPricingLater
         ? { subtotal: 0, gstAmount: 0, total: 0 }
         : calculateGstTotals(normalizedItems);
       const nextNum = data.extraWorkRequests.length + 1;
       const reqNumber = `EWR-2026-${String(nextNum).padStart(3, '0')}`;
       const now = new Date().toISOString();
       const actor = currentUser?.name || 'Rajesh Kumar';
-      const nextStatus = isFieldEngineer ? 'pending_sales' : 'pending_customer';
+      const nextStatus: ExtraWorkRequest['status'] = isFieldEngineer
+        ? 'pending_manager'
+        : isManager
+        ? 'pending_sales'
+        : 'pending_customer';
 
       const newReq: ExtraWorkRequest = {
         id: `ew-${Date.now()}`,
@@ -495,8 +524,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         gstAmount: totals.gstAmount,
         totalAmount: totals.total,
         status: nextStatus,
-        salesPricedAt: isFieldEngineer ? undefined : now,
-        salesPricedBy: isFieldEngineer ? undefined : actor,
+        managerDecisionAt: isManager ? now : undefined,
+        managerDecisionBy: isManager ? actor : undefined,
+        salesPricedAt: needsPricingLater ? undefined : now,
+        salesPricedBy: needsPricingLater ? undefined : actor,
         attachments: payload.attachmentNames?.length ? payload.attachmentNames : ['Field_Site_Change_Slip.pdf'],
         timeline: [
           {
@@ -506,7 +537,9 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
             actorRole: currentUser?.role || 'field_engineer',
             action: `Submitted Extra Work Request ${reqNumber}`,
             note: isFieldEngineer
-              ? `${normalizedItems.length} item(s) added on-site. Routed to Sales Team for pricing.`
+              ? `${normalizedItems.length} item(s) added on-site. Routed to Manager for approval.`
+              : isManager
+              ? `${normalizedItems.length} item(s) approved by Manager and routed to Sales Team for pricing.`
               : `${normalizedItems.length} item(s) totaling ${formatINR(totals.total)} sent to ${project.customerName} for approval.`,
           },
         ],
@@ -515,8 +548,20 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       const notifTarget: AppNotification = isFieldEngineer
         ? {
             id: `notif-${Date.now()}`,
+            title: `Extra Work Pending Manager Approval (${reqNumber})`,
+            message: `${actor} added ${normalizedItems.length} extra item(s) on project ${project.name}. Review & approve to forward to Sales Team.`,
+            targetRoles: ['manager'],
+            type: 'extra_work_submitted',
+            linkPath: '/time-tracking/extra-work',
+            relatedId: newReq.id,
+            createdAt: now,
+            readByRoles: [],
+          }
+        : isManager
+        ? {
+            id: `notif-${Date.now()}`,
             title: `Extra Work Pending Sales Pricing (${reqNumber})`,
-            message: `${actor} added ${normalizedItems.length} extra item(s) on project ${project.name}. Add item rates to forward to ${project.customerName}.`,
+            message: `Manager ${actor} approved ${normalizedItems.length} extra item(s) on project ${project.name}. Add item rates to forward to ${project.customerName}.`,
             targetRoles: ['sales_team'],
             type: 'extra_work_submitted',
             linkPath: '/time-tracking/extra-work',
@@ -558,6 +603,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       pushToast({
         title: `Extra Work Submitted (${reqNumber})`,
         description: isFieldEngineer
+          ? `Project Manager has been notified to review & approve before forwarding to Sales Team.`
+          : isManager
           ? `Sales Team has been notified to add item amounts and forward to ${project.customerName}.`
           : `Customer ${project.customerName} has been notified to review & accept.`,
         variant: 'success',
@@ -568,7 +615,81 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [currentUser, data.extraWorkRequests.length, data.projects, pushToast]
   );
 
-  // Extra Work Step 2: Sales Team adds item amounts & sends to Customer
+  // Extra Work Step 2: Manager Approves or Declines -> If approved, routes to Sales Team for pricing
+  const managerDecisionExtraWork = useCallback(
+    (requestId: string, approved: boolean, notes = '') => {
+      const target = data.extraWorkRequests.find((r) => r.id === requestId);
+      if (!target) return;
+      const now = new Date().toISOString();
+      const actor = currentUser?.name || 'Suresh Nair';
+      const trimmedNote = notes.trim();
+
+      const nextStatus: ExtraWorkRequest['status'] = approved ? 'pending_sales' : 'manager_rejected';
+      const actionLabel = approved
+        ? 'Manager Approved & Forwarded to Sales Team'
+        : 'Manager Declined Extra Work Request';
+
+      const notif: AppNotification = {
+        id: `notif-${Date.now()}`,
+        title: approved
+          ? `Manager Approved Extra Work — Ready for Sales Pricing (${target.requestNumber})`
+          : `Extra Work Returned by Manager (${target.requestNumber})`,
+        message: approved
+          ? `Project Manager ${actor} approved ${target.requestNumber} on ${target.projectName}. Sales Team can now add unit rates and send to ${target.customerName}.`
+          : `Project Manager ${actor} declined ${target.requestNumber}. Note: ${trimmedNote || 'Please revise scope/quantities.'}`,
+        targetRoles: approved ? ['sales_team', 'field_engineer'] : ['field_engineer'],
+        type: approved ? 'extra_work_approved' : 'extra_work_rejected',
+        linkPath: '/time-tracking/extra-work',
+        relatedId: target.id,
+        createdAt: now,
+        readByRoles: [],
+      };
+
+      setData((prev) => ({
+        ...prev,
+        extraWorkRequests: prev.extraWorkRequests.map((req) =>
+          req.id === requestId
+            ? {
+                ...req,
+                status: nextStatus,
+                managerDecisionAt: now,
+                managerDecisionBy: actor,
+                managerNotes: trimmedNote || undefined,
+                timeline: [
+                  ...req.timeline,
+                  {
+                    id: `tl-${Date.now()}`,
+                    timestamp: now,
+                    actorName: actor,
+                    actorRole: 'manager',
+                    action: actionLabel,
+                    note:
+                      trimmedNote ||
+                      (approved
+                        ? 'Approved on technical review. Routed to Sales Team for pricing.'
+                        : 'Returned to Field Engineer for revision.'),
+                  },
+                ],
+              }
+            : req
+        ),
+        notifications: [notif, ...prev.notifications],
+      }));
+
+      pushToast({
+        title: approved
+          ? `Approved ${target.requestNumber} → Sent to Sales Team`
+          : `Declined ${target.requestNumber}`,
+        description: approved
+          ? 'Sales Team has been notified to add item amounts.'
+          : 'Field Engineer has been notified of your remarks.',
+        variant: approved ? 'success' : 'warning',
+      });
+    },
+    [currentUser?.name, data.extraWorkRequests, pushToast]
+  );
+
+  // Extra Work Step 3: Sales Team adds item amounts & sends to Customer
   const salesPriceExtraWorkRequest = useCallback(
     (
       requestId: string,
@@ -836,6 +957,125 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       return newInvoice;
     },
     [currentUser?.name, data.deliveryChallans.length, data.extraWorkRequests, data.invoices.length, pushToast]
+  );
+
+  // Work Progress Actions
+  const addWorkProgress = useCallback(
+    (payload: AddWorkProgressPayload): WorkProgressEntry | null => {
+      const project = data.projects.find((p) => p.id === payload.projectId);
+      if (!project) return null;
+
+      const now = new Date().toISOString();
+      const actor = currentUser?.name || 'Rajesh Kumar';
+      const entryId = `wp-${Date.now()}`;
+
+      const newEntry: WorkProgressEntry = {
+        id: entryId,
+        projectId: project.id,
+        projectName: project.name,
+        customerName: project.customerName,
+        date: payload.date,
+        taskTitle: payload.taskTitle.trim() || 'Daily Site Execution',
+        workCompleted: payload.workCompleted.trim(),
+        completionPercent: Math.max(0, Math.min(100, Math.round(payload.completionPercent))),
+        areaOrLocation: payload.areaOrLocation?.trim() || project.siteAddress,
+        hoursSpent: payload.hoursSpent,
+        blockers: payload.blockers?.trim() || undefined,
+        images: payload.images,
+        loggedById: currentUser?.id || 'user-field-1',
+        loggedByName: actor,
+        createdAt: now,
+        status: currentUser?.role === 'manager' ? 'Reviewed' : 'Submitted',
+        reviewedBy: currentUser?.role === 'manager' ? actor : undefined,
+        reviewedAt: currentUser?.role === 'manager' ? now : undefined,
+      };
+
+      const newDocs: DocumentFile[] = payload.images.map((img, idx) => ({
+        id: `doc-wp-${Date.now()}-${idx}`,
+        name: img.name,
+        folder: 'Site Photos',
+        relatedTo: `${project.name} (${payload.date})`,
+        uploadedBy: actor,
+        uploadedAt: payload.date,
+        size: img.sizeLabel || '240 KB',
+        fileType: 'IMG',
+      }));
+
+      const mgrNotif: AppNotification = {
+        id: `notif-wp-${Date.now()}`,
+        title: `Work Progress Logged: ${project.name}`,
+        message: `${actor} logged ${newEntry.completionPercent}% progress on ${payload.date} with ${payload.images.length} site photo(s).`,
+        targetRoles: ['manager'],
+        type: 'work_progress_logged',
+        linkPath: '/time-tracking/work-progress',
+        relatedId: entryId,
+        createdAt: now,
+        readByRoles: [],
+      };
+
+      setData((prev) => ({
+        ...prev,
+        workProgress: [newEntry, ...prev.workProgress],
+        documents: [...newDocs, ...prev.documents],
+        notifications: currentUser?.role === 'manager' ? prev.notifications : [mgrNotif, ...prev.notifications],
+      }));
+
+      pushToast({
+        title: 'Work Progress Saved',
+        description: `${project.name} (${payload.date}) · ${payload.images.length} photo(s) uploaded`,
+        variant: 'success',
+      });
+
+      return newEntry;
+    },
+    [currentUser?.id, currentUser?.name, currentUser?.role, data.projects, pushToast]
+  );
+
+  const reviewWorkProgress = useCallback(
+    (entryId: string, status: WorkProgressStatus, remark = '') => {
+      const target = data.workProgress.find((w) => w.id === entryId);
+      if (!target) return;
+      const now = new Date().toISOString();
+      const actor = currentUser?.name || 'Suresh Nair';
+      const trimmedRemark = remark.trim();
+
+      const notif: AppNotification = {
+        id: `notif-wpr-${Date.now()}`,
+        title: `Manager ${status}: ${target.projectName}`,
+        message: `${actor} marked your ${target.date} progress entry as "${status}"${
+          trimmedRemark ? `: "${trimmedRemark}"` : '.'
+        }`,
+        targetRoles: ['field_engineer'],
+        type: 'info',
+        linkPath: '/time-tracking/work-progress',
+        relatedId: entryId,
+        createdAt: now,
+        readByRoles: [],
+      };
+
+      setData((prev) => ({
+        ...prev,
+        workProgress: prev.workProgress.map((w) =>
+          w.id === entryId
+            ? {
+                ...w,
+                status,
+                managerRemark: trimmedRemark || w.managerRemark,
+                reviewedBy: actor,
+                reviewedAt: now,
+              }
+            : w
+        ),
+        notifications: [notif, ...prev.notifications],
+      }));
+
+      pushToast({
+        title: `Progress Marked "${status}"`,
+        description: `${target.projectName} · ${target.date}`,
+        variant: status === 'Needs Attention' ? 'warning' : 'success',
+      });
+    },
+    [currentUser?.name, data.workProgress, pushToast]
   );
 
   // Standard Module Actions
@@ -1355,9 +1595,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     resumeTimer,
     stopAndLogTimer,
     submitExtraWorkRequest,
+    managerDecisionExtraWork,
     salesPriceExtraWorkRequest,
     customerDecisionExtraWork,
     generateAndSendExtraWorkInvoice,
+    addWorkProgress,
+    reviewWorkProgress,
     addProject,
     addTimesheet,
     addProjectTask,

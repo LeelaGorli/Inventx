@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
+  Camera,
   CheckCircle2,
   FileText,
   Hammer,
@@ -22,13 +23,17 @@ import { AddExtraWorkModal } from '@/components/extra-work/AddExtraWorkModal';
 import { ExtraWorkDetailModal } from '@/components/extra-work/ExtraWorkDetailModal';
 import { ExtraWorkInvoiceModal } from '@/components/extra-work/ExtraWorkInvoiceModal';
 import { InvoicePreviewModal } from '@/components/invoices/InvoicePreviewModal';
-import { ExtraWorkRequest } from '@/types';
+import { AddWorkProgressModal } from '@/components/work-progress/AddWorkProgressModal';
+import { WorkProgressTimelineCard } from '@/components/work-progress/WorkProgressTimelineCard';
+import { WorkProgressLightbox } from '@/components/work-progress/WorkProgressLightbox';
+import { ExtraWorkRequest, WorkProgressImage } from '@/types';
 
 export default function ProjectDetailPage() {
   const params = useParams<{ id: string }>();
   const {
     projects,
     extraWorkRequests,
+    workProgress,
     invoices,
     timesheets,
     currentUser,
@@ -39,11 +44,18 @@ export default function ProjectDetailPage() {
   } = useAppStore();
 
   const project = projects.find((p) => p.id === params.id);
-  const [activeTab, setActiveTab] = useState<'overview' | 'extra_work' | 'timesheet' | 'invoices'>('extra_work');
+  const [activeTab, setActiveTab] = useState<'overview' | 'extra_work' | 'work_progress' | 'timesheet' | 'invoices'>('extra_work');
   const [addExtraOpen, setAddExtraOpen] = useState(false);
+  const [addProgressOpen, setAddProgressOpen] = useState(false);
   const [selectedExtraWork, setSelectedExtraWork] = useState<ExtraWorkRequest | null>(null);
   const [invoiceGenReq, setInvoiceGenReq] = useState<ExtraWorkRequest | null>(null);
   const [previewInvoiceId, setPreviewInvoiceId] = useState<string | null>(null);
+  const [lightboxState, setLightboxState] = useState<{
+    images: WorkProgressImage[];
+    index: number | null;
+    title?: string;
+    subtitle?: string;
+  }>({ images: [], index: null });
 
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskHours, setNewTaskHours] = useState('16');
@@ -53,6 +65,14 @@ export default function ProjectDetailPage() {
   const projectExtraWork = useMemo(
     () => extraWorkRequests.filter((e) => e.projectId === params.id),
     [extraWorkRequests, params.id]
+  );
+
+  const projectWorkProgress = useMemo(
+    () =>
+      workProgress
+        .filter((w) => w.projectId === params.id)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+    [workProgress, params.id]
   );
 
   const projectInvoices = useMemo(
@@ -122,6 +142,13 @@ export default function ProjectDetailPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setAddProgressOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-cyan-300 bg-cyan-50 hover:bg-cyan-100 text-xs font-semibold text-cyan-800 cursor-pointer"
+                >
+                  <Camera className="w-3.5 h-3.5" /> + Log Work Progress
+                </button>
+                <button
+                  type="button"
                   onClick={() => setAddExtraOpen(true)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#18b277] hover:bg-[#139b66] text-white text-xs font-semibold shadow-xs cursor-pointer"
                 >
@@ -173,6 +200,7 @@ export default function ProjectDetailPage() {
         <div className="flex items-center gap-6 text-xs font-medium overflow-x-auto">
           {[
             { id: 'extra_work', label: `Extra Work & Change Requests (${projectExtraWork.length})` },
+            { id: 'work_progress', label: `Work Progress (${projectWorkProgress.length})` },
             { id: 'overview', label: `Overview & Tasks (${project.tasks.length})` },
             { id: 'timesheet', label: `Timesheets (${projectTimesheets.length})` },
             ...(!isFieldEngineer ? [{ id: 'invoices', label: `Invoices (${projectInvoices.length})` }] : []),
@@ -203,7 +231,7 @@ export default function ProjectDetailPage() {
                   Field Extra Work &amp; Customer-Requested Scope Changes
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Items added by the field engineer on-site must be accepted by the customer before Finance generates an invoice.
+                  Items added by the field engineer on-site go to the Manager for approval, then Sales Team for pricing, and Customer acceptance before Finance invoices.
                 </p>
               </div>
               {currentUser?.role !== 'customer' && (
@@ -251,7 +279,13 @@ export default function ProjectDetailPage() {
                       <div className="text-right space-y-2">
                         {!isFieldEngineer && (
                           <p className="text-base font-bold text-slate-900">
-                            {req.status === 'pending_sales' ? 'Pending Sales Pricing' : formatINR(req.totalAmount)}
+                            {req.status === 'pending_manager'
+                              ? 'Pending Manager'
+                              : req.status === 'manager_rejected'
+                              ? 'Declined by Manager'
+                              : req.status === 'pending_sales'
+                              ? 'Pending Sales Pricing'
+                              : formatINR(req.totalAmount)}
                           </p>
                         )}
                         <div className="flex flex-wrap justify-end gap-2">
@@ -260,7 +294,9 @@ export default function ProjectDetailPage() {
                             onClick={() => setSelectedExtraWork(req)}
                             className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
                           >
-                            {currentUser?.role === 'sales_team' && req.status === 'pending_sales'
+                            {currentUser?.role === 'manager' && req.status === 'pending_manager'
+                              ? 'Review & Approve'
+                              : currentUser?.role === 'sales_team' && req.status === 'pending_sales'
                               ? 'Add Pricing & Send'
                               : currentUser?.role === 'customer' && req.status === 'pending_customer'
                               ? 'Review & Accept'
@@ -290,6 +326,58 @@ export default function ProjectDetailPage() {
                       </div>
                     </div>
                   </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'work_progress' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-800">
+                  Daily Work Progress &amp; Site Photos
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Daily field execution logs with completion % and multiple uploaded photos for Manager review.
+                </p>
+              </div>
+              {currentUser?.role !== 'customer' && (
+                <button
+                  type="button"
+                  onClick={() => setAddProgressOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#18b277] hover:bg-[#139b66] text-white text-xs font-semibold cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Log Today&apos;s Progress
+                </button>
+              )}
+            </div>
+
+            {projectWorkProgress.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2">
+                <Camera className="w-8 h-8 text-slate-300 mx-auto" />
+                <p className="text-sm font-semibold text-slate-700">No work progress logged on this project yet</p>
+                <p className="text-xs text-slate-500">
+                  Click &ldquo;Log Today&apos;s Progress&rdquo; to select a date, describe completed work, and upload site photos.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {projectWorkProgress.map((entry) => (
+                  <WorkProgressTimelineCard
+                    key={entry.id}
+                    entry={entry}
+                    showProjectLink={false}
+                    onOpenLightbox={(imgs, idx, item) =>
+                      setLightboxState({
+                        images: imgs,
+                        index: idx,
+                        title: `${item.projectName} · ${item.taskTitle}`,
+                        subtitle: `${formatDate(item.date)} · ${item.loggedByName}`,
+                      })
+                    }
+                  />
                 ))}
               </div>
             )}
@@ -533,6 +621,21 @@ export default function ProjectDetailPage() {
         open={addExtraOpen}
         defaultProjectId={project.id}
         onClose={() => setAddExtraOpen(false)}
+      />
+
+      <AddWorkProgressModal
+        open={addProgressOpen}
+        defaultProjectId={project.id}
+        onClose={() => setAddProgressOpen(false)}
+      />
+
+      <WorkProgressLightbox
+        images={lightboxState.images}
+        activeIndex={lightboxState.index}
+        title={lightboxState.title}
+        subtitle={lightboxState.subtitle}
+        onChangeIndex={(idx) => setLightboxState((prev) => ({ ...prev, index: idx }))}
+        onClose={() => setLightboxState({ images: [], index: null })}
       />
 
       <ExtraWorkDetailModal

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Bell, CheckCheck, FileText, Hammer, Send, Sparkles, X } from 'lucide-react';
+import { Bell, Camera, CheckCheck, FileText, Hammer, Send, Sparkles, X } from 'lucide-react';
 import { useAppStore } from '@/context/AppStoreContext';
 import { formatDateTime } from '@/lib/format';
 
@@ -71,6 +71,8 @@ export function NotificationDrawer({
                   ? Sparkles
                   : notif.type === 'invoice_sent'
                   ? Send
+                  : notif.type === 'work_progress_logged'
+                  ? Camera
                   : FileText;
 
               const iconStyle =
@@ -80,6 +82,8 @@ export function NotificationDrawer({
                   ? 'bg-indigo-100 text-indigo-700'
                   : notif.type === 'invoice_sent'
                   ? 'bg-emerald-100 text-emerald-700'
+                  : notif.type === 'work_progress_logged'
+                  ? 'bg-cyan-100 text-cyan-700'
                   : 'bg-slate-100 text-slate-600';
 
               return (

@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  Camera,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -29,13 +30,17 @@ import { AddExtraWorkModal } from '@/components/extra-work/AddExtraWorkModal';
 import { ExtraWorkDetailModal } from '@/components/extra-work/ExtraWorkDetailModal';
 import { ExtraWorkInvoiceModal } from '@/components/extra-work/ExtraWorkInvoiceModal';
 import { InvoicePreviewModal } from '@/components/invoices/InvoicePreviewModal';
-import { ExtraWorkRequest, Project } from '@/types';
+import { AddWorkProgressModal } from '@/components/work-progress/AddWorkProgressModal';
+import { WorkProgressTimelineCard } from '@/components/work-progress/WorkProgressTimelineCard';
+import { WorkProgressLightbox } from '@/components/work-progress/WorkProgressLightbox';
+import { ExtraWorkRequest, Project, WorkProgressImage } from '@/types';
 
 export default function ProjectsPage() {
   const {
     projects,
     customers,
     extraWorkRequests,
+    workProgress,
     timesheets,
     invoices,
     startTimer,
@@ -52,9 +57,16 @@ export default function ProjectsPage() {
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [detailTab, setDetailTab] = useState<'extra_work' | 'overview' | 'timesheet' | 'invoices'>('extra_work');
+  const [detailTab, setDetailTab] = useState<'extra_work' | 'work_progress' | 'overview' | 'timesheet' | 'invoices'>('extra_work');
 
   const [extraWorkProjectId, setExtraWorkProjectId] = useState<string | null>(null);
+  const [workProgressProjectId, setWorkProgressProjectId] = useState<string | null>(null);
+  const [lightboxState, setLightboxState] = useState<{
+    images: WorkProgressImage[];
+    index: number | null;
+    title?: string;
+    subtitle?: string;
+  }>({ images: [], index: null });
   const [inspectExtraWork, setInspectExtraWork] = useState<ExtraWorkRequest | null>(null);
   const [invoiceGenReq, setInvoiceGenReq] = useState<ExtraWorkRequest | null>(null);
   const [previewInvoiceId, setPreviewInvoiceId] = useState<string | null>(null);
@@ -556,6 +568,13 @@ export default function ProjectsPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setWorkProgressProjectId(p.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-cyan-300 bg-cyan-50 hover:bg-cyan-100 text-cyan-800 font-semibold cursor-pointer"
+                >
+                  <Camera className="w-3.5 h-3.5" /> + Log Progress
+                </button>
+                <button
+                  type="button"
                   onClick={() => startTimer(p.id)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium cursor-pointer"
                 >
@@ -587,6 +606,9 @@ export default function ProjectsPage() {
         )}
         renderDetail={(project) => {
           const projectEw = extraWorkRequests.filter((e) => e.projectId === project.id);
+          const projectWp = workProgress
+            .filter((w) => w.projectId === project.id)
+            .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
           const projectTs = timesheets.filter((t) => t.projectId === project.id);
           const projectInv = invoices.filter((i) => i.projectId === project.id);
           const approvedEwTotal = projectEw
@@ -638,6 +660,7 @@ export default function ProjectsPage() {
                 <div className="px-5 border-b border-slate-200 flex items-center gap-6 text-xs font-medium overflow-x-auto">
                   {[
                     { id: 'extra_work', label: `Extra Work (${projectEw.length})` },
+                    { id: 'work_progress', label: `Work Progress (${projectWp.length})` },
                     { id: 'overview', label: `Overview & Tasks (${project.tasks.length})` },
                     { id: 'timesheet', label: `Timesheets (${projectTs.length})` },
                     ...(!isFieldEngineer ? [{ id: 'invoices', label: `Invoices (${projectInv.length})` }] : []),
@@ -687,7 +710,13 @@ export default function ProjectsPage() {
                             <div className="text-right space-y-1.5">
                               {!isFieldEngineer && (
                                 <p className="text-sm font-bold text-slate-900">
-                                  {req.status === 'pending_sales' ? 'Pending Sales' : formatINR(req.totalAmount)}
+                                  {req.status === 'pending_manager'
+                                    ? 'Pending Manager'
+                                    : req.status === 'manager_rejected'
+                                    ? 'Declined'
+                                    : req.status === 'pending_sales'
+                                    ? 'Pending Sales'
+                                    : formatINR(req.totalAmount)}
                                 </p>
                               )}
                               <div className="flex flex-wrap justify-end gap-1.5">
@@ -696,7 +725,9 @@ export default function ProjectsPage() {
                                   onClick={() => setInspectExtraWork(req)}
                                   className="px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                                 >
-                                  {currentUser?.role === 'sales_team' && req.status === 'pending_sales'
+                                  {currentUser?.role === 'manager' && req.status === 'pending_manager'
+                                    ? 'Review & Approve'
+                                    : currentUser?.role === 'sales_team' && req.status === 'pending_sales'
                                     ? 'Add Pricing'
                                     : currentUser?.role === 'customer' && req.status === 'pending_customer'
                                     ? 'Review & Accept'
@@ -714,6 +745,32 @@ export default function ProjectsPage() {
                               </div>
                             </div>
                           </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+
+                  {effectiveTab === 'work_progress' && (
+                    <div className="space-y-4">
+                      {projectWp.length === 0 ? (
+                        <div className="py-8 text-center text-xs text-slate-500">
+                          No work progress updates logged for this project yet.
+                        </div>
+                      ) : (
+                        projectWp.map((entry) => (
+                          <WorkProgressTimelineCard
+                            key={entry.id}
+                            entry={entry}
+                            showProjectLink={false}
+                            onOpenLightbox={(imgs, idx, item) =>
+                              setLightboxState({
+                                images: imgs,
+                                index: idx,
+                                title: `${item.projectName} · ${item.taskTitle}`,
+                                subtitle: `${formatDate(item.date)} · ${item.loggedByName}`,
+                              })
+                            }
+                          />
                         ))
                       )}
                     </div>
@@ -889,6 +946,21 @@ export default function ProjectsPage() {
         open={Boolean(extraWorkProjectId)}
         defaultProjectId={extraWorkProjectId || undefined}
         onClose={() => setExtraWorkProjectId(null)}
+      />
+
+      <AddWorkProgressModal
+        open={Boolean(workProgressProjectId)}
+        defaultProjectId={workProgressProjectId || undefined}
+        onClose={() => setWorkProgressProjectId(null)}
+      />
+
+      <WorkProgressLightbox
+        images={lightboxState.images}
+        activeIndex={lightboxState.index}
+        title={lightboxState.title}
+        subtitle={lightboxState.subtitle}
+        onChangeIndex={(idx) => setLightboxState((prev) => ({ ...prev, index: idx }))}
+        onClose={() => setLightboxState({ images: [], index: null })}
       />
 
       <ExtraWorkDetailModal

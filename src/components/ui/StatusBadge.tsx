@@ -29,6 +29,9 @@ const STATUS_STYLES: Record<string, string> = {
   Overdue: 'bg-rose-50 text-rose-700 border-rose-200',
   Declined: 'bg-rose-50 text-rose-700 border-rose-200',
   Inactive: 'bg-slate-100 text-slate-500 border-slate-200',
+  Submitted: 'bg-sky-50 text-sky-700 border-sky-200',
+  Reviewed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  'Needs Attention': 'bg-amber-50 text-amber-700 border-amber-200',
 };
 
 export function StatusBadge({ status, className = '' }: { status: string; className?: string }) {
@@ -43,6 +46,14 @@ export function StatusBadge({ status, className = '' }: { status: string; classN
 }
 
 const EXTRA_WORK_META: Record<ExtraWorkStatus, { label: string; style: string }> = {
+  pending_manager: {
+    label: 'Pending Manager Approval',
+    style: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+  },
+  manager_rejected: {
+    label: 'Declined by Manager',
+    style: 'bg-rose-50 text-rose-700 border-rose-200',
+  },
   pending_sales: {
     label: 'Pending Sales Pricing',
     style: 'bg-sky-50 text-sky-700 border-sky-200',

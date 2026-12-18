@@ -12,7 +12,7 @@ export default function RootPage() {
     if (!hydrated) return;
     if (!currentUser) {
       router.replace('/login');
-    } else if (currentUser.role === 'customer') {
+    } else if (currentUser.role === 'customer' || currentUser.role === 'sales_team' || currentUser.role === 'manager') {
       router.replace('/time-tracking/extra-work');
     } else if (currentUser.role === 'field_engineer') {
       router.replace('/time-tracking/projects');
